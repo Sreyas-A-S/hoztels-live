@@ -809,9 +809,9 @@
         } catch {}
       }
 
-      // 2. Refresh from live Next.js API (proxied via https_server.js -> localhost:3000) and persist to cache
+      // 2. Refresh from live Next.js API (uses getApiBase() + x-mobile-voice-token) and persist to cache
       try {
-        const liveRes = await fetch('/api/admin/hostels', { credentials: 'include' });
+        const liveRes = await apiFetch('/api/admin/hostels');
         if (liveRes.ok) {
           const json = await liveRes.json();
           if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
@@ -985,9 +985,12 @@
     let currentKeyIdx = 0;
 
     function getApiBase() {
-      // Inside Capacitor APK (https://localhost without port), talk directly to production
-      if (window.location.hostname === 'localhost' && !window.location.port) {
-        return localStorage.getItem('hoztels_server_url') || 'https://hoztels.in';
+      // Use saved Production Server URL whenever running on GitHub Pages or Capacitor localhost
+      if (
+        window.location.hostname.endsWith('github.io') ||
+        (window.location.hostname === 'localhost' && !window.location.port)
+      ) {
+        return (localStorage.getItem('hoztels_server_url') || 'https://hoztels.in').trim().replace(/\/+$/, '');
       }
       return '';
     }
@@ -996,7 +999,7 @@
       const mobileToken = (localStorage.getItem('hoztels_mobile_token') || '').trim();
       const headers = { ...(options.headers || {}) };
       if (mobileToken) headers['x-mobile-voice-token'] = mobileToken;
-      return fetch(getApiBase() + path, { ...options, headers, credentials: 'include' });
+      return fetch(getApiBase() + path, { ...options, headers });
     }
 
     // ---- Gemini Live WebSocket Engine ----
