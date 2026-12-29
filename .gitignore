@@ -1,0 +1,8 @@
+.cert/
+uploads/
+data/
+android/
+capacitor-app/
+*.apk
+https_server.js
+.env

@@ -1,0 +1,2624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Hoztels.in Admin Console — Live Mode</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f4f6fa;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Soft ambient glow along the bottom edge of the white stage */
+    @keyframes ambientBreathe {
+      0%, 100% {
+        opacity: 0.62;
+        transform: scale(1) translateY(6%);
+      }
+      50% {
+        opacity: 0.92;
+        transform: scale(1.06) translateY(0%);
+      }
+    }
+    @keyframes ambientActive {
+      0%, 100% {
+        opacity: 0.85;
+        transform: scale(1.03) translateY(2%);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.12) translateY(-4%);
+      }
+    }
+    .ambient-glow {
+      background:
+        radial-gradient(60% 90% at 20% 100%, rgba(99, 102, 241, 0.38) 0%, rgba(99, 102, 241, 0) 70%),
+        radial-gradient(55% 95% at 50% 100%, rgba(56, 189, 248, 0.42) 0%, rgba(56, 189, 248, 0) 72%),
+        radial-gradient(60% 90% at 82% 100%, rgba(168, 85, 247, 0.32) 0%, rgba(168, 85, 247, 0) 70%);
+      filter: blur(28px);
+      animation: ambientBreathe 6.5s ease-in-out infinite;
+      transition: opacity 0.4s ease, filter 0.4s ease;
+    }
+    .stage-active .ambient-glow {
+      animation: ambientActive 2.2s ease-in-out infinite;
+      filter: blur(22px);
+    }
+    .stage-muted .ambient-glow {
+      opacity: 0.28;
+      animation-play-state: paused;
+    }
+
+    /* Centered layered radial voice orb */
+    @keyframes orbMorph {
+      0%, 100% {
+        border-radius: 52% 48% 51% 49% / 48% 52% 48% 52%;
+        transform: scale(1) rotate(0deg);
+      }
+      33% {
+        border-radius: 46% 54% 48% 52% / 53% 47% 53% 47%;
+        transform: scale(1.04) rotate(8deg);
+      }
+      66% {
+        border-radius: 54% 46% 53% 47% / 47% 53% 47% 53%;
+        transform: scale(0.98) rotate(-6deg);
+      }
+    }
+    @keyframes orbReact {
+      0%, 100% { transform: scale(1.06); }
+      50% { transform: scale(1.18); }
+    }
+    .voice-orb {
+      background:
+        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.92) 0%, rgba(186, 230, 253, 0.5) 22%, rgba(56, 189, 248, 0.1) 48%),
+        radial-gradient(circle at 65% 70%, rgba(99, 102, 241, 0.9) 0%, rgba(37, 99, 235, 0.65) 45%, rgba(14, 165, 233, 0.35) 100%);
+      box-shadow:
+        0 0 42px rgba(56, 189, 248, 0.45),
+        0 0 85px rgba(99, 102, 241, 0.25),
+        inset 0 0 24px rgba(255, 255, 255, 0.65);
+      animation: orbMorph 7s ease-in-out infinite;
+      transition: transform 0.35s ease, box-shadow 0.35s ease, opacity 0.35s ease;
+    }
+    .stage-active .voice-orb {
+      animation: orbMorph 2.4s ease-in-out infinite, orbReact 1.2s ease-in-out infinite;
+      box-shadow:
+        0 0 56px rgba(56, 189, 248, 0.68),
+        0 0 110px rgba(99, 102, 241, 0.42),
+        inset 0 0 28px rgba(255, 255, 255, 0.8);
+    }
+    .stage-ended .voice-orb {
+      opacity: 0.35;
+      filter: grayscale(0.75);
+      animation-play-state: paused;
+    }
+
+    /* Subtle pulse for live status dot */
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+    .animate-dot {
+      animation: dotPulse 1.8s ease-in-out infinite;
+    }
+
+    /* Floating contextual edge icons */
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .float-slow { animation: floatSoft 4.2s ease-in-out infinite; }
+    .float-delay { animation: floatSoft 4.8s ease-in-out infinite 1.1s; }
+
+    /* Audio/timeline tick bar pulsing */
+    .tick-bar {
+      width: 2px;
+      height: 10px;
+      border-radius: 9999px;
+      background-color: #cbd5e1;
+      transition: height 0.18s ease, background-color 0.25s ease;
+    }
+    .tick-active .tick-bar {
+      background: linear-gradient(to top, #6366f1, #38bdf8);
+    }
+
+    /* Active pill glow highlight */
+    .step-pill-active {
+      background-color: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.35), 0 0 18px -2px rgba(99, 102, 241, 0.45);
+    }
+
+    /* Progressive disclosure overlay slide animation */
+    @keyframes cardSlideUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .overlay-enter {
+      animation: cardSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Hide scrollbar cleanly */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Mobile touch & safe-area polish */
+    button, input, select { touch-action: manipulation; }
+    .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+    .safe-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+    @media (max-width: 640px) {
+      input, select { font-size: 16px !important; } /* Prevent iOS auto-zoom */
+    }
+  </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col overflow-x-hidden">
+
+  <!-- ==================== 1. TOP MINIMAL HEADER ==================== -->
+  <header class="w-full max-w-6xl mx-auto px-3.5 sm:px-6 safe-top pb-2 flex items-center justify-between gap-2">
+    <!-- Left: Hoztels Icon + Wordmark -->
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-black text-xs flex items-center justify-center shadow-sm shrink-0">H</span>
+      <span class="text-base sm:text-lg font-semibold tracking-tight text-slate-900 truncate">Hoztels.in</span>
+      <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+        Live Mode
+      </span>
+    </div>
+
+    <!-- Right: Sync + API Settings + Call Timer + Token Meter -->
+    <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <button
+        id="ws-badge-btn"
+        onclick="toggleConnectionMode()"
+        title="Connection status"
+        class="hidden"
+      >
+        <span id="ws-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-dot shrink-0"></span>
+        <span id="ws-label" class="whitespace-nowrap">Fallback • Demo</span>
+      </button>
+
+      <button
+        onclick="loadProductionBackup(true)"
+        title="Sync properties from live API"
+        aria-label="Sync properties"
+        class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-slate-200/80 text-slate-600 hover:text-emerald-600 hover:border-emerald-200 shadow-sm transition-all shrink-0"
+      >
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+      </button>
+
+      <button
+        onclick="openSettingsModal()"
+        title="Gemini Live API Settings"
+        aria-label="Gemini Live API Settings"
+        class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-slate-200/80 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 shadow-sm transition-all shrink-0"
+      >
+        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+      </button>
+
+      <div class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full bg-white border border-slate-200/80 text-[11px] sm:text-xs font-mono font-medium text-slate-600 shadow-sm shrink-0">
+        <i data-lucide="clock" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400"></i>
+        <span id="call-timer">00:00</span>
+      </div>
+
+      <!-- Daily Token Meter Ring -->
+      <button
+        type="button"
+        id="token-meter-badge"
+        onclick="showToast(`Daily tokens: ${dailyTokensUsed.toLocaleString()} / ${DAILY_TOKEN_BUDGET.toLocaleString()} (${Math.min(100, Math.round((dailyTokensUsed / DAILY_TOKEN_BUDGET) * 100))}%)`, 'info')"
+        title="Daily tokens: 0 / 1,000,000"
+        class="relative w-8 h-8 rounded-full bg-white border border-slate-200/80 shadow-sm flex items-center justify-center shrink-0 cursor-pointer hover:border-emerald-300 transition-all"
+      >
+        <svg class="w-7 h-7 -rotate-90" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="3" />
+          <circle id="token-meter-ring" cx="18" cy="18" r="14" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-dasharray="87.96" stroke-dashoffset="87.96" />
+        </svg>
+        <span id="token-meter-pct" class="absolute text-[9px] font-semibold text-slate-700 tabular-nums">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 py-2 sm:py-3 flex flex-col items-center justify-center gap-3.5 sm:gap-5">
+
+    <!-- ==================== 2. AMBIENT VOICE STAGE ==================== -->
+    <section
+      id="ambient-stage"
+      class="stage-ended relative w-full min-h-[340px] sm:min-h-[470px] bg-white rounded-[1.5rem] sm:rounded-[2rem] border border-slate-200/80 shadow-[0_20px_60px_-20px_rgba(15,23,42,0.08)] overflow-hidden flex flex-col items-center justify-center px-4 py-6 sm:px-10 sm:py-8 transition-all"
+    >
+      <!-- Soft Animated Bottom Ambient Glow -->
+      <div class="ambient-glow pointer-events-none absolute inset-x-0 bottom-0 h-48 sm:h-72"></div>
+
+      <!-- Subtle Floating Contextual Status Icons (Edge decorative when active) -->
+      <div class="hidden sm:flex items-center gap-2 absolute top-7 left-7 text-slate-400/80 float-slow pointer-events-none">
+        <span class="p-2 rounded-xl bg-white/80 backdrop-blur border border-slate-100 shadow-sm">
+          <i data-lucide="building-2" class="w-4 h-4 text-indigo-500/80"></i>
+        </span>
+        <span class="p-2 rounded-xl bg-white/80 backdrop-blur border border-slate-100 shadow-sm">
+          <i data-lucide="map-pin" class="w-4 h-4 text-sky-500/80"></i>
+        </span>
+      </div>
+      <div class="hidden sm:flex items-center gap-2 absolute top-7 right-7 text-slate-400/80 float-delay pointer-events-none">
+        <span class="p-2 rounded-xl bg-white/80 backdrop-blur border border-slate-100 shadow-sm">
+          <i data-lucide="sparkles" class="w-4 h-4 text-violet-500/80"></i>
+        </span>
+        <span class="p-2 rounded-xl bg-white/80 backdrop-blur border border-slate-100 shadow-sm">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500/80"></i>
+        </span>
+      </div>
+
+      <!-- Ambient Voice Core (Transcript + Glowing Orb) -->
+      <div id="voice-core" class="relative z-10 flex flex-col items-center text-center max-w-xl w-full transition-all duration-300">
+        <p id="stage-kicker" class="text-[11px] sm:text-xs font-medium tracking-wide uppercase text-slate-400 mb-2 sm:mb-3">
+          Gemini Live Assistant
+        </p>
+
+        <h1
+          id="live-transcript"
+          style="-webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 40%, black 100%); mask-image: linear-gradient(to bottom, transparent 0%, black 40%, black 100%);"
+          class="text-lg sm:text-3xl font-medium tracking-tight text-slate-800 leading-snug mb-6 sm:mb-8 min-h-[3rem] sm:min-h-[3.5rem] max-h-[5.4rem] sm:max-h-[7.2rem] overflow-hidden flex items-end justify-center px-1"
+        >
+          Tap the green button to start Live Mode
+        </h1>
+
+        <!-- Glowing Layered Orb -->
+        <button
+          onclick="pulseOrbDemo()"
+          aria-label="Voice Orb"
+          class="voice-orb w-24 h-24 sm:w-32 sm:h-32 rounded-full cursor-pointer focus:outline-none active:scale-95"
+        ></button>
+
+        <p id="stage-hint" class="mt-4 sm:mt-6 text-[11px] sm:text-xs text-slate-400">
+          Tap a prompt chip below or use the step pills
+        </p>
+      </div>
+
+      <!-- ==================== 3. PROGRESSIVE DISCLOSURE OVERLAY CARD ==================== -->
+      <div
+        id="overlay-card-wrapper"
+        class="hidden relative lg:absolute lg:right-6 lg:bottom-6 z-20 w-full max-w-md mt-5 lg:mt-0 overlay-enter"
+      >
+        <div class="bg-white/92 backdrop-blur-xl rounded-2xl border border-slate-200/90 shadow-[0_16px_45px_-12px_rgba(15,23,42,0.16)] overflow-hidden">
+          <!-- Card Header -->
+          <div class="px-4 py-3 border-b border-slate-100/90 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="overlay-dot" class="w-2 h-2 rounded-full bg-indigo-500"></span>
+              <span id="overlay-title" class="text-xs font-semibold text-slate-900 uppercase tracking-wider">Search Results</span>
+            </div>
+            <button
+              onclick="dismissOverlay()"
+              aria-label="Close overlay card"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+            >
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <!-- Card Body (Dynamic per step) -->
+          <div id="overlay-body" class="p-3.5 sm:p-4 max-h-[260px] sm:max-h-[300px] overflow-y-auto space-y-2.5 sm:space-y-3">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== FULL MANUAL VIEW (TOGGLED BY BUTTON) ==================== -->
+      <div
+        id="manual-view-panel"
+        class="hidden relative z-20 w-full max-w-3xl text-left bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-sm overlay-enter max-h-[380px] sm:max-h-[420px] overflow-y-auto"
+      >
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Manual Admin Console</h2>
+            <p class="text-[11px] sm:text-xs text-slate-500">Quick list &amp; draft editor when not speaking</p>
+          </div>
+          <button onclick="toggleManualView()" class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/70 text-xs font-medium text-slate-700 transition-colors">
+            Back
+          </button>
+        </div>
+        <div id="manual-view-content" class="space-y-3.5 sm:space-y-4">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. BOTTOM NAVIGATION & VOICE CONTROLS ==================== -->
+    <section class="w-full max-w-3xl flex flex-col items-center gap-3 sm:gap-4 safe-bottom">
+
+      <!-- Quick Type-to-Gemini Input Bar -->
+      <form
+        onsubmit="event.preventDefault(); const inp = document.getElementById('quick-prompt-input'); const v = (inp?.value || '').trim(); if (v) { runPrompt(v); inp.value = ''; }"
+        class="w-full flex items-center gap-2 px-0.5"
+      >
+        <input
+          id="quick-prompt-input"
+          type="text"
+          placeholder="Type a message or correction to Gemini..."
+          class="flex-1 h-10 px-4 rounded-full bg-white border border-slate-200/90 text-xs text-slate-900 placeholder-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-300"
+        />
+        <button
+          type="submit"
+          aria-label="Send message"
+          class="w-10 h-10 rounded-full bg-slate-900 hover:bg-indigo-600 text-white shadow-sm flex items-center justify-center shrink-0 transition-colors active:scale-95"
+        >
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </form>
+
+      <!-- Sleek Pill-Style Step Tabs (Scrollable on narrow mobile) -->
+      <div class="w-full flex sm:grid sm:grid-cols-7 gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar px-0.5" role="tablist" aria-label="Live Workflow Steps">
+        <button id="step-search" onclick="selectStep('search', true)" class="shrink-0 px-3.5 sm:px-0 py-2.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium bg-white border border-slate-200/90 text-slate-700 hover:border-slate-300 shadow-sm transition-all">
+          Search
+        </button>
+        <button id="step-draft" onclick="selectStep('draft', true)" class="shrink-0 px-3.5 sm:px-0 py-2.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium bg-white border border-slate-200/90 text-slate-700 hover:border-slate-300 shadow-sm transition-all">
+          Draft
+        </button>
+        <button id="step-photos" onclick="selectStep('photos', true)" class="shrink-0 px-3.5 sm:px-0 py-2.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium bg-white border border-slate-200/90 text-slate-700 hover:border-slate-300 shadow-sm transition-all">
+          Photos
+        </button>
+        <button id="step-review" onclick="selectStep('review', true)" class="shrink-0 px-3.5 sm:px-0 py-2.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium bg-white border border-slate-200/90 text-slate-700 hover:border-slate-300 shadow-sm transition-all">
+          Review
+        </button>
+        <button id="step-stats" onclick="selectStep('stats', true)" class="shrink-0 px-3.5 sm:px-0 py-2.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium bg-white border border-slate-200/90 text-slate-700 hover:border-slate-300 shadow-sm transition-all">
+          Stats
+        </button>
+        <button id="step-leads" onclick="selectStep('leads', true)" class="shrink-0 px-3.5 sm:px-0 py-2.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium bg-white border border-slate-200/90 text-slate-700 hover:border-slate-300 shadow-sm transition-all">
+          Leads
+        </button>
+        <button id="step-seo" onclick="selectStep('seo', true)" class="shrink-0 px-3.5 sm:px-0 py-2.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium bg-white border border-slate-200/90 text-slate-700 hover:border-slate-300 shadow-sm transition-all">
+          SEO
+        </button>
+      </div>
+
+      <!-- Subtle Horizontal Audio/Timeline Tick Bar -->
+      <div id="tick-bar-container" class="w-full flex items-center justify-between px-2 h-4 sm:h-5" aria-hidden="true">
+        <!-- 36 vertical ticks rendered via JS -->
+      </div>
+
+      <!-- Minimal Circular Call-Style Controls -->
+      <div class="flex items-center justify-center gap-6 sm:gap-7 pt-0.5">
+        <!-- Mute Mic -->
+        <button
+          id="mute-btn"
+          onclick="toggleMute()"
+          aria-label="Mute Microphone"
+          title="Mute / Unmute Mic"
+          class="w-14 h-14 rounded-full bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 shadow-sm flex items-center justify-center transition-all active:scale-95"
+        >
+          <i id="mute-icon" data-lucide="mic" class="w-5 h-5"></i>
+        </button>
+
+        <!-- End / Resume Live -->
+        <button
+          id="end-live-btn"
+          onclick="toggleLiveSession()"
+          aria-label="Start Live Session"
+          title="Start / End Live"
+          class="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-[0_10px_25px_-6px_rgba(16,185,129,0.55)] hover:opacity-95 flex items-center justify-center transition-all active:scale-95"
+        >
+          <i id="end-live-icon" data-lucide="phone" class="w-6 h-6"></i>
+        </button>
+
+        <!-- Manual View Toggle -->
+        <button
+          id="manual-btn"
+          onclick="toggleManualView()"
+          aria-label="Toggle Manual View"
+          title="Switch to Manual View"
+          class="w-14 h-14 rounded-full bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 shadow-sm flex items-center justify-center transition-all active:scale-95"
+        >
+          <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 w-full max-w-xs pointer-events-none"></div>
+
+  <!-- ==================== GEMINI LIVE SETTINGS MODAL ==================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm px-4">
+    <div class="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 shadow-2xl overflow-hidden overlay-enter">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <h3 class="text-sm font-semibold text-slate-900">Gemini Live Connection</h3>
+            <p class="text-[11px] text-slate-500">Direct browser WebSocket (stored locally)</p>
+          </div>
+        </div>
+        <button onclick="closeSettingsModal()" aria-label="Close settings" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <label class="block text-xs font-medium text-slate-700">
+          Gemini API Key
+          <input
+            id="gemini-api-key-input"
+            type="password"
+            placeholder="AIza..."
+            autocomplete="off"
+            class="mt-1.5 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-400"
+          />
+        </label>
+
+        <label class="block text-xs font-medium text-slate-700">
+          Model ID
+          <input
+            id="gemini-model-input"
+            type="text"
+            placeholder="models/gemini-4-live"
+            class="mt-1.5 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-400"
+          />
+        </label>
+
+        <label class="block text-xs font-medium text-slate-700">
+          Voice
+          <select
+            id="gemini-voice-select"
+            class="mt-1.5 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-400"
+          >
+            <option value="Aoede">Aoede</option>
+            <option value="Puck">Puck</option>
+            <option value="Charon">Charon</option>
+            <option value="Kore">Kore</option>
+            <option value="Fenrir">Fenrir</option>
+          </select>
+        </label>
+
+        <div id="settings-status" class="text-[11px] text-slate-500 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
+          Not connected. Enter your API key to start live voice + tool calls.
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button
+            onclick="disconnectGeminiLive()"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+          >
+            Disconnect
+          </button>
+          <button
+            onclick="saveAndConnectGeminiLive()"
+            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold shadow-sm transition-colors"
+          >
+            Save &amp; Connect
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VANILLA JS LOGIC ==================== -->
+  <script>
+    // ---- Seed Hostels (Matches hoztels.in-v2 Prisma Hostel + RoomType schema) ----
+    const HOSTELS = [
+      {
+        id: 'h_kaloor_metroglow',
+        slug: 'metroglow-mens-hostel-kaloor',
+        name: 'MetroGlow Men\'s Hostel',
+        hostelType: 'HOSTEL',
+        genderType: 'MEN',
+        location: 'Kaloor',
+        city: 'Kochi',
+        address: 'Near Kaloor Metro Station, Kochi',
+        landmark: 'Kaloor Metro',
+        price: 6500,
+        rentType: 'MONTHLY',
+        foodAvailability: 'With Food',
+        vacancy: 'AVAILABLE',
+        vacantBeds: 6,
+        amenities: ['Wi-Fi', 'Food', 'Parking', 'CCTV'],
+        coverImage: 'https://placehold.co/320x200/e0f2fe/0369a1?text=MetroGlow',
+        galleryImages: [],
+        rating: 4.6,
+        reviewCount: 42,
+        isFeatured: true,
+        isVerified: true,
+        contactPhone: '+91 98470 00101',
+        whatsappNumber: '+91 98470 00101',
+        roomTypes: [
+          { id: 'rt_1', hostelId: 'h_kaloor_metroglow', sharingType: '3-Sharing', pricePerMonth: 6500, depositAmount: 5000, foodAvailability: 'With Food', isAvailable: true, hasAttachedBath: true, hasAc: false }
+        ]
+      },
+      {
+        id: 'h_kaloor_lakshmi',
+        slug: 'lakshmi-ladies-residency-kaloor',
+        name: 'Lakshmi Ladies Residency',
+        hostelType: 'HOSTEL',
+        genderType: 'WOMEN',
+        location: 'Kaloor',
+        city: 'Kochi',
+        address: 'Desabhimani Road, Kaloor, Kochi',
+        landmark: 'Kaloor Stadium',
+        price: 6800,
+        rentType: 'MONTHLY',
+        foodAvailability: 'With Food',
+        vacancy: 'FEW_LEFT',
+        vacantBeds: 2,
+        amenities: ['Wi-Fi', 'Food', 'Laundry', 'Security'],
+        coverImage: 'https://placehold.co/320x200/fce7f3/9d174d?text=Lakshmi+Stay',
+        galleryImages: [],
+        rating: 4.8,
+        reviewCount: 64,
+        isFeatured: true,
+        isVerified: true,
+        contactPhone: '+91 98470 00102',
+        whatsappNumber: '+91 98470 00102',
+        roomTypes: [
+          { id: 'rt_2', hostelId: 'h_kaloor_lakshmi', sharingType: '2-Sharing', pricePerMonth: 6800, depositAmount: 6000, foodAvailability: 'With Food', isAvailable: true, hasAttachedBath: true, hasAc: false }
+        ]
+      },
+      {
+        id: 'h_tvm_technonest',
+        slug: 'technonest-executive-pg-kazhakkoottam',
+        name: 'TechnoNest Executive PG',
+        hostelType: 'PG',
+        genderType: 'MEN',
+        location: 'Kazhakkoottam',
+        city: 'Trivandrum',
+        address: 'Kazhakkoottam Bypass, Trivandrum',
+        landmark: 'Technopark Phase 1',
+        price: 7500,
+        rentType: 'MONTHLY',
+        foodAvailability: 'AC & Food',
+        vacancy: 'AVAILABLE',
+        vacantBeds: 8,
+        amenities: ['AC', 'Wi-Fi', 'Food', 'Power Backup'],
+        coverImage: 'https://placehold.co/320x200/eef2ff/4338ca?text=TechnoNest',
+        galleryImages: [],
+        rating: 4.5,
+        reviewCount: 31,
+        isFeatured: false,
+        isVerified: true,
+        contactPhone: '+91 98470 00103',
+        whatsappNumber: '+91 98470 00103',
+        roomTypes: [
+          { id: 'rt_3', hostelId: 'h_tvm_technonest', sharingType: '2-Sharing', pricePerMonth: 7500, depositAmount: 7500, foodAvailability: 'AC & Food', isAvailable: true, hasAttachedBath: true, hasAc: true }
+        ]
+      },
+      {
+        id: 'h_tvm_grace',
+        slug: 'technopark-grace-stay',
+        name: 'Technopark Grace Stay',
+        hostelType: 'HOSTEL',
+        genderType: 'WOMEN',
+        location: 'Technopark',
+        city: 'Trivandrum',
+        address: 'Near Technopark Back Gate, Trivandrum',
+        landmark: 'Technopark Back Gate',
+        price: 6200,
+        rentType: 'MONTHLY',
+        foodAvailability: 'With Food',
+        vacancy: 'AVAILABLE',
+        vacantBeds: 5,
+        amenities: ['Wi-Fi', 'Food', 'CCTV', 'Drinking Water'],
+        coverImage: 'https://placehold.co/320x200/ecfdf5/065f46?text=Grace+Stay',
+        galleryImages: [],
+        rating: 4.7,
+        reviewCount: 28,
+        isFeatured: false,
+        isVerified: true,
+        contactPhone: '+91 98470 00104',
+        whatsappNumber: '+91 98470 00104',
+        roomTypes: [
+          { id: 'rt_4', hostelId: 'h_tvm_grace', sharingType: '3-Sharing', pricePerMonth: 6200, depositAmount: 5000, foodAvailability: 'With Food', isAvailable: true, hasAttachedBath: true, hasAc: false }
+        ]
+      }
+    ];
+
+    const genderLabel = (g) => g === 'MEN' ? 'Gents' : g === 'WOMEN' ? 'Women\'s' : 'Unisex';
+    const primaryRoomLabel = (h) => {
+      const rt = h.roomTypes?.[0];
+      return rt ? `${rt.sharingType} • ${rt.foodAvailability || h.foodAvailability || ''}` : (h.foodAvailability || h.hostelType);
+    };
+
+    // ---- App State ----
+    const DEFAULT_GEMINI_API_KEY = '';
+    const DEFAULT_GEMINI_MODEL = 'models/gemini-4-live';
+    const GEMINI_LIVE_MODEL_FALLBACKS = [
+      'models/gemini-4-live',
+      'models/gemini-3.8-live',
+      'models/gemini-live-1',
+    ];
+    let currentFallbackIdx = 0;
+    let state = {
+      isLive: false,
+      isMuted: false,
+      isFallback: true,
+      isSpeaking: false,
+      isManualView: false,
+      wsConnected: false,
+      activeStep: null, // 'search' | 'draft' | 'photos' | 'review' | null
+      callSeconds: 0,
+      draftTab: 'gents',
+      draft: {
+        name: '',
+        location: '',
+        gents: { sharing: '', rent: 0, deposit: 0 },
+        womens: { sharing: '', rent: 0, deposit: 0 }
+      },
+      photos: [
+        { id: 'ph1', label: 'Bedroom', url: 'https://placehold.co/320x200/e0f2fe/0369a1?text=Room+1', removed: false },
+        { id: 'ph2', label: 'Dining Hall', url: 'https://placehold.co/320x200/eef2ff/4338ca?text=Dining', removed: false },
+        { id: 'ph3', label: 'Exterior', url: 'https://placehold.co/320x200/f1f5f9/334155?text=Front+View', removed: false }
+      ],
+      savedHostelsCount: 0
+    };
+
+    // ---- Gemini Live WebSocket & Audio State ----
+    let geminiWs = null;
+    let micStream = null;
+    let micAudioCtx = null;
+    let micProcessor = null;
+    let playbackAudioCtx = null;
+    let nextPlayTime = 0;
+    let activeSources = [];
+    let currentOutputTranscript = '';
+
+    let timerInterval = null;
+    let tickInterval = null;
+
+    // ---- Init ----
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      buildTickBar();
+      startTimer();
+      startTickAnimation();
+      loadSettingsInputs();
+      loadPersistedDraft();
+      loadDailyTokenMeter();
+      loadProductionBackup();
+      // Auto-sync snapshot silently in background (every 5 min & when tab becomes visible)
+      setInterval(() => { if (!document.hidden) loadProductionBackup(true); }, 5 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) loadProductionBackup(true); });
+    });
+
+    // ---- Persist Active Draft across sessions & refreshes ----
+    const DRAFT_STORAGE_KEY = 'hoztels_live_draft_v1';
+    function savePersistedDraft() {
+      try {
+        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ draftTab: state.draftTab, draft: state.draft }));
+      } catch {}
+    }
+    function loadPersistedDraft() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) || 'null');
+        if (saved && saved.draft) {
+          state.draft = saved.draft;
+          if (saved.draftTab === 'gents' || saved.draftTab === 'womens') state.draftTab = saved.draftTab;
+        }
+      } catch {}
+    }
+
+    // ---- Daily Token Meter (persisted per day in localStorage) ----
+    const DAILY_TOKEN_BUDGET = 1000000;
+    const TOKEN_METER_KEY = 'hoztels_live_daily_tokens_v1';
+    let dailyTokensUsed = 0;
+
+    function loadDailyTokenMeter() {
+      const today = new Date().toISOString().slice(0, 10);
+      try {
+        const saved = JSON.parse(localStorage.getItem(TOKEN_METER_KEY) || '{}');
+        dailyTokensUsed = saved.date === today ? Number(saved.tokens || 0) : 0;
+      } catch {
+        dailyTokensUsed = 0;
+      }
+      renderDailyTokenMeter();
+    }
+
+    function addDailyTokens(amount) {
+      if (!amount || amount <= 0) return;
+      const today = new Date().toISOString().slice(0, 10);
+      dailyTokensUsed += Math.round(amount);
+      try {
+        localStorage.setItem(TOKEN_METER_KEY, JSON.stringify({ date: today, tokens: dailyTokensUsed }));
+      } catch {}
+      renderDailyTokenMeter();
+    }
+
+    function renderDailyTokenMeter() {
+      const pct = Math.min(100, Math.round((dailyTokensUsed / DAILY_TOKEN_BUDGET) * 100));
+      const c = 2 * Math.PI * 14;
+      const offset = c - (pct / 100) * c;
+      const ring = document.getElementById('token-meter-ring');
+      const label = document.getElementById('token-meter-pct');
+      const badge = document.getElementById('token-meter-badge');
+      const color = pct >= 85 ? '#f43f5e' : pct >= 60 ? '#f59e0b' : '#10b981';
+      if (ring) {
+        ring.style.stroke = color;
+        ring.style.strokeDashoffset = String(offset.toFixed(2));
+      }
+      if (label) label.textContent = String(pct);
+      if (badge) badge.title = `Daily tokens: ${dailyTokensUsed.toLocaleString()} / ${DAILY_TOKEN_BUDGET.toLocaleString()} (${pct}%)`;
+    }
+
+    async function loadProductionBackup(forceRefresh = false) {
+      const CACHE_KEY = 'hoztels_live_snapshot_v1';
+      const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+
+      // 1. Fast path: load cached JSON snapshot if fresh and not forcing refresh
+      if (!forceRefresh) {
+        try {
+          const raw = localStorage.getItem(CACHE_KEY);
+          if (raw) {
+            const cached = JSON.parse(raw);
+            if (Array.isArray(cached.hostels) && cached.hostels.length > 0 && Date.now() - (cached.savedAt || 0) < CACHE_TTL_MS) {
+              HOSTELS.length = 0;
+              HOSTELS.push(...cached.hostels);
+              if (Array.isArray(cached.leads) && cached.leads.length > 0) {
+                LEADS.length = 0;
+                LEADS.push(...cached.leads);
+              }
+              showToast(`Cached: ${HOSTELS.length} hostels`, 'info');
+              if (state.isManualView) renderManualView();
+              return;
+            }
+          }
+        } catch {}
+      }
+
+      // 2. Refresh from live Next.js API (proxied via https_server.js -> localhost:3000) and persist to cache
+      try {
+        const liveRes = await fetch('/api/admin/hostels', { credentials: 'include' });
+        if (liveRes.ok) {
+          const json = await liveRes.json();
+          if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
+            HOSTELS.length = 0;
+            HOSTELS.push(...json.data);
+            try {
+              localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), hostels: json.data, leads: LEADS }));
+            } catch {}
+            showToast(`Synced: ${HOSTELS.length} hostels`, 'success');
+            if (state.isManualView) renderManualView();
+            return;
+          }
+        }
+      } catch {}
+
+      // 3. Fallback to static JSON backup snapshot
+      try {
+        const res = await fetch('/data/hoztels-backup.json');
+        if (!res.ok) return;
+        const backup = await res.json();
+        const hostels = backup?.data?.hostels;
+        const leads = backup?.data?.leads;
+        if (Array.isArray(hostels) && hostels.length > 0) {
+          HOSTELS.length = 0;
+          HOSTELS.push(...hostels);
+        }
+        if (Array.isArray(leads) && leads.length > 0) {
+          LEADS.length = 0;
+          LEADS.push(...leads);
+        }
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), hostels: HOSTELS, leads: LEADS }));
+        } catch {}
+        showToast(`Snapshot: ${HOSTELS.length} hostels & ${LEADS.length} leads`, 'info');
+        if (state.isManualView) renderManualView();
+      } catch (err) {
+        console.warn('[Backup] Using fallback mock data:', err);
+      }
+    }
+
+    // ---- Call Timer ----
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!state.isLive) return;
+        state.callSeconds++;
+        const mins = String(Math.floor(state.callSeconds / 60)).padStart(2, '0');
+        const secs = String(state.callSeconds % 60).padStart(2, '0');
+        document.getElementById('call-timer').textContent = `${mins}:${secs}`;
+      }, 1000);
+    }
+
+    // ---- Audio/Timeline Tick Bar ----
+    function buildTickBar() {
+      const container = document.getElementById('tick-bar-container');
+      const count = 36;
+      container.innerHTML = Array.from({ length: count }, (_, i) => `<div class="tick-bar" data-idx="${i}"></div>`).join('');
+    }
+
+    function startTickAnimation() {
+      const container = document.getElementById('tick-bar-container');
+      const ticks = () => container.querySelectorAll('.tick-bar');
+      if (tickInterval) clearInterval(tickInterval);
+
+      tickInterval = setInterval(() => {
+        const micActive = state.isLive && !state.isMuted && smoothedMicLevel >= 0.015;
+        const active = state.isLive && !state.isMuted && (state.isSpeaking || micActive);
+        container.classList.toggle('tick-active', active);
+        const micBoost = Math.min(1, smoothedMicLevel * 5.5);
+        ticks().forEach((el, i) => {
+          if (state.isSpeaking && state.isLive && !state.isMuted) {
+            const wave = Math.sin(Date.now() / 180 + i * 0.45) * 0.5 + 0.5;
+            el.style.height = `${6 + Math.round(wave * 14)}px`;
+          } else if (micActive) {
+            const wave = Math.sin(Date.now() / 120 + i * 0.5) * 0.4 + 0.6;
+            el.style.height = `${5 + Math.round(wave * micBoost * 16)}px`;
+          } else if (state.isLive && !state.isMuted) {
+            const idle = Math.sin(Date.now() / 700 + i * 0.35) * 0.5 + 0.5;
+            el.style.height = `${5 + Math.round(idle * 4)}px`;
+          } else {
+            el.style.height = '4px';
+          }
+        });
+      }, 110);
+    }
+
+    // ---- WebSocket / Fallback Toggle ----
+    function toggleConnectionMode() {
+      if (state.wsConnected) {
+        disconnectGeminiLive();
+        return;
+      }
+      const savedKey = localStorage.getItem('gemini_live_api_key') || DEFAULT_GEMINI_API_KEY;
+      if (!savedKey) {
+        openSettingsModal();
+        return;
+      }
+      connectGeminiLive(
+        savedKey,
+        localStorage.getItem('gemini_live_model') || DEFAULT_GEMINI_MODEL,
+        localStorage.getItem('gemini_live_voice') || 'Aoede'
+      );
+    }
+
+    function setBadgeState(mode, text) {
+      const btn = document.getElementById('ws-badge-btn');
+      const dot = document.getElementById('ws-dot');
+      const label = document.getElementById('ws-label');
+      if (mode === 'live') {
+        btn.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100/70 transition-all';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-dot';
+      } else if (mode === 'connecting') {
+        btn.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/80 hover:bg-indigo-100/70 transition-all';
+        dot.className = 'w-2 h-2 rounded-full bg-indigo-500 animate-dot';
+      } else {
+        btn.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/90 hover:bg-amber-100/70 transition-all';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-dot';
+      }
+      label.textContent = text;
+    }
+
+    // ---- Settings Modal Helpers ----
+    function loadSettingsInputs() {
+      document.getElementById('gemini-api-key-input').value = localStorage.getItem('gemini_live_api_key') || DEFAULT_GEMINI_API_KEY;
+      document.getElementById('gemini-model-input').value = localStorage.getItem('gemini_live_model') || DEFAULT_GEMINI_MODEL;
+      document.getElementById('gemini-voice-select').value = localStorage.getItem('gemini_live_voice') || 'Aoede';
+    }
+
+    function openSettingsModal() {
+      loadSettingsInputs();
+      document.getElementById('settings-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function setSettingsStatus(msg) {
+      const el = document.getElementById('settings-status');
+      if (el) el.textContent = msg;
+    }
+
+    function saveAndConnectGeminiLive() {
+      const apiKey = document.getElementById('gemini-api-key-input').value.trim();
+      const model = document.getElementById('gemini-model-input').value.trim() || DEFAULT_GEMINI_MODEL;
+      const voice = document.getElementById('gemini-voice-select').value || 'Aoede';
+      if (!apiKey) {
+        setSettingsStatus('Please enter a Gemini API key.');
+        showToast('API key is required', 'warning');
+        return;
+      }
+      localStorage.setItem('gemini_live_api_key', apiKey);
+      localStorage.setItem('gemini_live_model', model);
+      localStorage.setItem('gemini_live_voice', voice);
+      connectGeminiLive(apiKey, model, voice);
+    }
+
+    // ---- Multi-key & Production API Helpers ----
+    function getApiKeysList(raw) {
+      return String(raw || '').split(/[\s,]+/).map((k) => k.trim()).filter(Boolean);
+    }
+    let currentKeyIdx = 0;
+
+    function getApiBase() {
+      // Inside Capacitor APK (https://localhost without port), talk directly to production
+      if (window.location.hostname === 'localhost' && !window.location.port) {
+        return localStorage.getItem('hoztels_server_url') || 'https://hoztels.in';
+      }
+      return '';
+    }
+
+    function apiFetch(path, options = {}) {
+      const mobileToken = (localStorage.getItem('hoztels_mobile_token') || '').trim();
+      const headers = { ...(options.headers || {}) };
+      if (mobileToken) headers['x-mobile-voice-token'] = mobileToken;
+      return fetch(getApiBase() + path, { ...options, headers, credentials: 'include' });
+    }
+
+    // ---- Gemini Live WebSocket Engine ----
+    function connectGeminiLive(apiKey, model, voice, isFallbackAttempt = false) {
+      const keys = getApiKeysList(apiKey);
+      if (!isFallbackAttempt) {
+        currentFallbackIdx = 0;
+        currentKeyIdx = 0;
+      }
+      const activeKey = keys[currentKeyIdx] || keys[0] || apiKey;
+      disconnectGeminiLive(true);
+      setBadgeState('connecting', 'Connecting...');
+      setSettingsStatus('Opening WebSocket to Gemini Live...');
+      state.isFallback = false;
+
+      const normalizedModel = model.startsWith('models/') ? model : `models/${model}`;
+      const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(activeKey)}`;
+
+      try {
+        geminiWs = new WebSocket(wsUrl);
+      } catch (err) {
+        setBadgeState('fallback', 'Fallback • Demo');
+        setSettingsStatus(`Failed to create WebSocket: ${err.message}`);
+        showToast('WebSocket error', 'warning');
+        return;
+      }
+
+      geminiWs.onopen = () => {
+        const setupMsg = {
+          setup: {
+            model: normalizedModel,
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: voice }
+                }
+              }
+            },
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+            systemInstruction: {
+              parts: [{
+                text: (() => {
+                  let memBullets = '';
+                  try {
+                    const mems = JSON.parse(localStorage.getItem('hoztels_live_memories_v1') || '[]');
+                    if (Array.isArray(mems) && mems.length) {
+                      memBullets = '\nLong-term admin memory:\n' + mems.slice(0, 25).map((m) => `- ${m.text}`).join('\n');
+                    }
+                  } catch {}
+                  let draftContext = '';
+                  if (state.draft && (state.draft.name || state.draft.location || state.draft.contactPhone)) {
+                    draftContext = '\nCurrent active draft in UI:\n' + JSON.stringify({ wing: state.draftTab, ...state.draft });
+                  }
+                  return 'You are the Hoztels.in Admin Console voice assistant. You natively understand and speak English, Malayalam, and Manglish — always reply in the same language the user speaks. Never say "kelkavo" or repeat example greetings. For greetings or mic checks, respond briefly without calling tools. Only call a UI tool when the user asks to find/search hostels, query/filter properties, find nearby places, add/edit/split a draft, stage photos, review, save, publish/unpublish, log a follow-up, remember a fact, check stats or latest leads, or optimize SEO. For any count, stats, or leads question, ALWAYS call the matching tool (get_property_stats, query_hostels, find_nearby, or get_lead_stats) and quote the EXACT returned data — never guess. When adding or drafting a new property, IMMEDIATELY call update_draft on the very first detail so the Draft card opens automatically without the user asking. If no property name is given, generate a plain descriptive name strictly from the given data (e.g. "Men\'s PG in Kazhakkoottam") — NEVER invent fake brand names. Phone number and gender (MEN/WOMEN/UNISEX) are STRICTLY REQUIRED (never skip or assume them). Always collect structured roomTypes (sharingType, pricePerMonth, depositAmount, hasAc, hasAttachedBath, foodAvailability). If the user asks whether any other data needs to be provided, clearly list all remaining empty fields (landmark, vacantBeds, foodAvailability, amenities, description, deposit, AC/attached bath per plan, and optional photos).' + memBullets + draftContext;
+                })()
+              }]
+            },
+            tools: [{
+              functionDeclarations: [
+                {
+                  name: 'search_hostels',
+                  description: 'Search existing hostels and open the Search results overlay.',
+                  parameters: {
+                    type: 'OBJECT',
+                    properties: { query: { type: 'STRING', description: 'Area, name, or gender query' } }
+                  }
+                },
+                {
+                  name: 'update_draft',
+                  description: 'Update or create a hostel draft and open the Draft overlay.',
+                  parameters: {
+                    type: 'OBJECT',
+                    properties: {
+                      name: { type: 'STRING' },
+                      location: { type: 'STRING' },
+                      wing: { type: 'STRING', description: 'gents or womens' },
+                      hostelType: { type: 'STRING', description: 'HOSTEL, PG, FLAT, HOUSE, ROOM, MESS, or LODGE' },
+                      vacancy: { type: 'STRING', description: 'AVAILABLE, FEW_LEFT, or FULL' },
+                      vacantBeds: { type: 'NUMBER' },
+                      landmark: { type: 'STRING' },
+                      description: { type: 'STRING' },
+                      amenities: { type: 'ARRAY', items: { type: 'STRING' }, description: 'e.g. ["Wi-Fi", "AC", "Parking", "CCTV"]' },
+                      foodAvailability: { type: 'STRING' },
+                      contactPhone: { type: 'STRING' },
+                      whatsappNumber: { type: 'STRING' },
+                      sharing: { type: 'STRING' },
+                      rent: { type: 'NUMBER' },
+                      deposit: { type: 'NUMBER' },
+                      roomTypes: {
+                        type: 'ARRAY',
+                        description: 'Structured sharing-wise room plans. Always pass this when the user gives multiple plans (e.g. 1-sharing, 2-sharing, 3-sharing with prices, AC, attached bath).',
+                        items: {
+                          type: 'OBJECT',
+                          properties: {
+                            sharingType: { type: 'STRING' },
+                            pricePerMonth: { type: 'NUMBER' },
+                            depositAmount: { type: 'NUMBER' },
+                            foodAvailability: { type: 'STRING' },
+                            hasAc: { type: 'BOOLEAN' },
+                            hasAttachedBath: { type: 'BOOLEAN' }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  name: 'show_photos',
+                  description: 'Open the Staged Photos overlay.',
+                  parameters: { type: 'OBJECT', properties: {} }
+                },
+                {
+                  name: 'review_and_confirm',
+                  description: 'Open the Review / Confirm Save overlay.',
+                  parameters: { type: 'OBJECT', properties: {} }
+                },
+                {
+                  name: 'log_lead_followup',
+                  description: 'Save a follow-up note for a lead after a call and optionally update its status (always ask the user to confirm status changes first).',
+                  parameters: {
+                    type: 'OBJECT',
+                    properties: {
+                      leadName: { type: 'STRING', description: 'Lead name or phone number to match' },
+                      note: { type: 'STRING', description: 'What happened during the call / follow-up' },
+                      status: { type: 'STRING', description: 'NEW, CONTACTED, DETAILS_RECEIVED, ALREADY_CONTACTED, VISIT_SCHEDULED, CONVERTED, or LOST' },
+                      adminName: { type: 'STRING', description: 'Optional admin name' }
+                    }
+                  }
+                },
+                {
+                  name: 'log_followup',
+                  description: 'Log a follow-up note and/or update vacancy status and vacant beds for an existing hostel.',
+                  parameters: {
+                    type: 'OBJECT',
+                    properties: {
+                      hostelName: { type: 'STRING', description: 'Property name to match' },
+                      vacancy: { type: 'STRING', description: 'Optional: AVAILABLE, FEW_LEFT, or FULL' },
+                      vacantBeds: { type: 'NUMBER', description: 'Optional vacant bed count' },
+                      note: { type: 'STRING', description: 'Follow-up note text' },
+                      adminName: { type: 'STRING', description: 'Optional admin name' }
+                    }
+                  }
+                },
+                {
+                  name: 'publish_hostel',
+                  description: 'ONLY when the user explicitly asks to publish, unpublish, make live, or hide a hostel. NEVER call this just to open/view/edit a property (use select_result instead).',
+                  parameters: {
+                    type: 'OBJECT',
+                    properties: {
+                      hostelName: { type: 'STRING', description: 'Property name to match' },
+                      status: { type: 'STRING', description: 'PUBLISHED or DRAFT' }
+                    }
+                  }
+                },
+                {
+                  name: 'select_result',
+                  description: 'OPEN/VIEW a property in the Draft editor (read/edit it without changing its publish status). Use this when user says "open X", "X eduthe", "X onn eduthe", "X thurakku", or picks by position ("randamatheth"). Use index (1-based) OR query (e.g. "Madhav Homes", "3BHK").',
+                  parameters: {
+                    type: 'OBJECT',
+                    properties: {
+                      index: { type: 'NUMBER', description: '1-based position in the displayed results list (e.g. 2 for second item)' },
+                      query: { type: 'STRING', description: 'Partial name or keyword e.g. 3BHK, Anu, MetroGlow' }
+                    }
+                  }
+                },
+                {
+                  name: 'remember',
+                  description: 'Save a standing admin fact or preference to long-term memory so you remember it in future calls (e.g. "Rahul handles Kazhakkoottam leads").',
+                  parameters: {
+                    type: 'OBJECT',
+                    properties: {
+                      text: { type: 'STRING', description: 'Short fact or preference to remember' },
+                      category: { type: 'STRING', description: 'Optional category e.g. team, preference, rule' }
+                    }
+                  }
+                },
+                {
+                  name: 'get_followups',
+                  description: 'Read saved follow-up history for a specific hostel from /api/admin/hostels/[id]/followups.',
+                  parameters: {
+                    type: 'OBJECT',
+                    properties: {
+                      hostelName: { type: 'STRING', description: 'Property name to look up' }
+                    }
+                  }
+                },
+                {
+                  name: 'compare_hostels',
+                  description: 'Compare two or more hostels side-by-side (price, rooms, AC, bath, food, vacancy, photos count, phone, GPS).',
+                  parameters: {
+                    type: 'OBJECT',
+                    properties: {
+                      names: { type: 'ARRAY', items: { type: 'STRING' }, description: 'List of property names to compare' }
+                    }
+                  }
+                },
+                {
+                  name: 'close_overlay',
+                  description: 'Close/dismiss the currently open overlay card (e.g. Draft, Search, Leads, Photos, Review, Stats, or SEO).',
+                  parameters: { type: 'OBJECT', properties: {} }
+                },
+                {
+                  name: 'save_hostel',
+                  description: 'Save the current hostel draft to Hoztels.in.',
+                  parameters: { type: 'OBJECT', properties: {} }
+                },
+                {
+                  name: 'get_property_stats',
+                  description: 'Get hostel property counts by type, gender, and hub and open the Stats overlay.',
+                  parameters: { type: 'OBJECT', properties: {} }
+                },
+                {
+                  name: 'query_hostels',
+                  description: 'Filter hostels by any combination of type, gender, price, location, AC, attached bath, food, sharing, vacancy, verified, featured, owner, GPS, or amenity and return exact count and matching names.',
+                  parameters: {
+                    type: 'OBJECT',
+                    properties: {
+                      hostelType: { type: 'STRING', description: 'HOSTEL, PG, FLAT, HOUSE, ROOM, MESS, or LODGE' },
+                      genderType: { type: 'STRING', description: 'MEN, WOMEN, or UNISEX' },
+                      maxPrice: { type: 'NUMBER', description: 'Maximum monthly rent in INR (checks hostel price and roomTypes)' },
+                      minPrice: { type: 'NUMBER', description: 'Minimum monthly rent in INR' },
+                      location: { type: 'STRING', description: 'District or area name/alias e.g. Trivandrum, Thiruvananthapuram, Kazhakkoottam' },
+                      hasAc: { type: 'BOOLEAN', description: 'Filter properties with AC rooms' },
+                      hasAttachedBath: { type: 'BOOLEAN', description: 'Filter properties with attached bathrooms' },
+                      hasFood: { type: 'BOOLEAN', description: 'Filter properties with food included/available' },
+                      sharingType: { type: 'STRING', description: 'e.g. 1-Sharing, 2-Sharing, 3-Sharing, Single' },
+                      vacancy: { type: 'STRING', description: 'AVAILABLE, FEW_LEFT, or FULL' },
+                      minVacantBeds: { type: 'NUMBER', description: 'Minimum vacant beds' },
+                      isVerified: { type: 'BOOLEAN', description: 'Published/verified (true) or pending review (false)' },
+                      isFeatured: { type: 'BOOLEAN', description: 'Featured properties only' },
+                      hasOwner: { type: 'BOOLEAN', description: 'Has assigned owner (true) or unassigned (false)' },
+                      hasGps: { type: 'BOOLEAN', description: 'Has real GPS coordinates (true) or missing GPS (false)' },
+                      amenity: { type: 'STRING', description: 'Amenity keyword e.g. Wi-Fi, Parking, Laundry, CCTV' }
+                    }
+                  }
+                },
+                {
+                  name: 'find_nearby',
+                  description: 'Find hostels/PGs near a landmark or place (e.g. Lulu Mall Trivandrum, Lulu Mall Kochi, Technopark, Medical College) using GPS radius (Haversine) plus nearbyAreas fallback for properties without GPS.',
+                  parameters: {
+                    type: 'OBJECT',
+                    properties: {
+                      placeName: { type: 'STRING', description: 'Human-readable landmark name e.g. Lulu Mall Trivandrum' },
+                      lat: { type: 'NUMBER', description: 'Approximate latitude of the landmark' },
+                      lng: { type: 'NUMBER', description: 'Approximate longitude of the landmark' },
+                      radiusKm: { type: 'NUMBER', description: 'Search radius in kilometers (default 5)' },
+                      nearbyAreas: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Known nearby area/locality names to match properties that have no GPS' },
+                      genderType: { type: 'STRING', description: 'Optional: MEN, WOMEN, or UNISEX' },
+                      hostelType: { type: 'STRING', description: 'Optional: HOSTEL, PG, FLAT, HOUSE, ROOM, MESS, or LODGE' },
+                      maxPrice: { type: 'NUMBER', description: 'Optional max monthly rent in INR' }
+                    }
+                  }
+                },
+                {
+                  name: 'get_lead_stats',
+                  description: 'Get recent student/working-professional leads and open the Leads overlay.',
+                  parameters: { type: 'OBJECT', properties: {} }
+                },
+                {
+                  name: 'get_analytics_summary',
+                  description: 'Get site traffic and conversion summary and open the Stats overlay.',
+                  parameters: { type: 'OBJECT', properties: {} }
+                },
+                {
+                  name: 'optimize_seo',
+                  description: 'Generate an SEO title, meta description, and keywords for the active hostel draft and open the SEO overlay.',
+                  parameters: {
+                    type: 'OBJECT',
+                    properties: {
+                      hostelName: { type: 'STRING' },
+                      location: { type: 'STRING' }
+                    }
+                  }
+                }
+              ]
+            }]
+          }
+        };
+        console.log('[Gemini Live] Sending setup:', setupMsg);
+        geminiWs.send(JSON.stringify(setupMsg));
+        setSettingsStatus(`Sent setup for ${normalizedModel}. Waiting for setupComplete...`);
+        clearTimeout(window._geminiSetupTimeout);
+        window._geminiSetupTimeout = setTimeout(() => {
+          if (!state.wsConnected && geminiWs && geminiWs.readyState === WebSocket.OPEN) {
+            setSettingsStatus('Timed out waiting for setupComplete (8s). Check DevTools Console, API key, or try models/gemini-live-1.');
+            showToast('Setup timed out — check model/key', 'warning');
+          }
+        }, 8000);
+      };
+
+      geminiWs.onmessage = async (event) => {
+        let raw = event.data;
+        if (raw instanceof Blob) raw = await raw.text();
+        let data;
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          console.warn('[Gemini Live] Non-JSON message:', raw);
+          return;
+        }
+        if (!data.serverContent?.modelTurn) {
+          console.log('[Gemini Live] Received:', data);
+        }
+        handleGeminiServerMessage(data);
+      };
+
+      geminiWs.onerror = (err) => {
+        clearTimeout(window._geminiSetupTimeout);
+        console.error('[Gemini Live] WebSocket error:', err);
+        setBadgeState('fallback', 'Fallback • Demo');
+        setSettingsStatus('WebSocket error. Check your API key and Model ID.');
+        showToast('Gemini Live connection error', 'warning');
+      };
+
+      geminiWs.onclose = (ev) => {
+        clearTimeout(window._geminiSetupTimeout);
+        console.warn('[Gemini Live] Closed:', ev.code, ev.reason);
+        const wasConnected = state.wsConnected;
+        state.wsConnected = false;
+        state.isFallback = true;
+        // Auto-fallback to next latest Live model if handshake failed before setupComplete
+        if (!wasConnected && ev.code !== 1000 && currentFallbackIdx + 1 < GEMINI_LIVE_MODEL_FALLBACKS.length) {
+          currentFallbackIdx++;
+          const nextModel = GEMINI_LIVE_MODEL_FALLBACKS[currentFallbackIdx];
+          console.log('[Gemini Live] Trying fallback model:', nextModel);
+          setSettingsStatus(`Retrying with fallback model ${nextModel}...`);
+          connectGeminiLive(apiKey, nextModel, voice, true);
+          return;
+        }
+        setBadgeState('fallback', 'Fallback • Demo');
+        if (ev.code !== 1000) {
+          setSettingsStatus(`Closed before/during session (code ${ev.code}${ev.reason ? ': ' + ev.reason : ''}).`);
+          showToast(ev.reason || `Disconnected (code ${ev.code})`, 'warning');
+        }
+      };
+    }
+
+    function disconnectGeminiLive(silent = false) {
+      clearTimeout(window._geminiSetupTimeout);
+      stopMicCapture();
+      stopPlayback();
+      if (geminiWs) {
+        try { geminiWs.close(1000, 'User disconnect'); } catch {}
+        geminiWs = null;
+      }
+      state.wsConnected = false;
+      state.isFallback = true;
+      state.isSpeaking = false;
+      document.getElementById('ambient-stage')?.classList.remove('stage-active');
+      setBadgeState('fallback', 'Fallback • Demo');
+      if (!silent) {
+        setSettingsStatus('Disconnected. Switched to Fallback demo mode.');
+        showToast('Switched to Fallback mode (Demo)', 'info');
+      }
+    }
+
+    function handleGeminiServerMessage(data) {
+      if (data.error) {
+        clearTimeout(window._geminiSetupTimeout);
+        const msg = data.error.message || JSON.stringify(data.error);
+        setSettingsStatus(`API error: ${msg}`);
+        showToast(`Gemini error: ${msg}`, 'warning');
+        return;
+      }
+
+      if (data.setupComplete) {
+        clearTimeout(window._geminiSetupTimeout);
+        state.wsConnected = true;
+        state.isFallback = false;
+        setBadgeState('live', 'Live • WebSocket');
+        setSettingsStatus('Live! Speak into your mic or click a prompt chip.');
+        closeSettingsModal();
+        showToast('Connected to Gemini Live', 'success');
+        document.getElementById('live-transcript').textContent = 'Gemini Live connected. Listening...';
+        startMicCapture();
+        // Trigger a short spoken welcome message to verify audio output
+        sendTextToGemini('Give a very short one-sentence spoken welcome saying Hoztels Live Mode is connected and ready.');
+        return;
+      }
+
+      if (data.toolCall && Array.isArray(data.toolCall.functionCalls)) {
+        const functionResponses = data.toolCall.functionCalls.map(call => {
+          const result = executeToolCall(call.name, call.args || {});
+          return { id: call.id, name: call.name, response: { result } };
+        });
+        if (geminiWs && geminiWs.readyState === WebSocket.OPEN) {
+          geminiWs.send(JSON.stringify({ toolResponse: { functionResponses } }));
+        }
+        return;
+      }
+
+      const sc = data.serverContent;
+      if (!sc) return;
+
+      if (sc.interrupted) {
+        stopPlayback();
+        currentOutputTranscript = '';
+      }
+
+      if (sc.inputTranscription && sc.inputTranscription.text) {
+        document.getElementById('live-transcript').textContent = sc.inputTranscription.text.trim();
+      }
+
+      if (sc.outputTranscription && sc.outputTranscription.text) {
+        currentOutputTranscript += sc.outputTranscription.text;
+        document.getElementById('live-transcript').textContent = currentOutputTranscript.trim();
+      }
+
+      if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
+        for (const part of sc.modelTurn.parts) {
+          if (part.inlineData && part.inlineData.data && (part.inlineData.mimeType || '').startsWith('audio/pcm')) {
+            playPcm24kChunk(part.inlineData.data);
+          } else if (part.text) {
+            document.getElementById('live-transcript').textContent = part.text.trim();
+          }
+        }
+      }
+
+      if (sc.turnComplete) {
+        currentOutputTranscript = '';
+      }
+
+      if (data.usageMetadata && typeof data.usageMetadata.totalTokenCount === 'number') {
+        const u = data.usageMetadata;
+        const prompt = Number(u.promptTokenCount || 0);
+        const prevPrompt = Number(window._lastSessionPromptTokens || 0);
+        const promptDelta = prompt >= prevPrompt ? (prompt - prevPrompt) : prompt;
+        window._lastSessionPromptTokens = prompt;
+        const resp = Number(u.responseTokenCount || 0);
+        const thoughts = Number(u.thoughtsTokenCount || 0);
+        addDailyTokens(promptDelta + resp + thoughts);
+      }
+    }
+
+    function executeToolCall(name, args) {
+      if (name === 'search_hostels') {
+        state.nearbyResults = null;
+        selectStep('search', true);
+        return { count: HOSTELS.length, hostels: HOSTELS };
+      }
+      if (name === 'update_draft') {
+        if (args.name) state.draft.name = args.name;
+        if (args.location) state.draft.location = args.location;
+        if (args.hostelType) state.draft.hostelType = String(args.hostelType).toUpperCase();
+        if (args.vacancy) state.draft.vacancy = String(args.vacancy).toUpperCase();
+        if (typeof args.vacantBeds === 'number') state.draft.vacantBeds = args.vacantBeds;
+        if (args.landmark) state.draft.landmark = String(args.landmark);
+        if (args.description) state.draft.description = String(args.description);
+        if (Array.isArray(args.amenities)) state.draft.amenities = args.amenities.map((a) => String(a).trim()).filter(Boolean);
+        if (args.foodAvailability) state.draft.foodAvailability = String(args.foodAvailability);
+        if (args.contactPhone) state.draft.contactPhone = String(args.contactPhone);
+        if (args.whatsappNumber) state.draft.whatsappNumber = String(args.whatsappNumber);
+        if (args.wing) state.draftTab = args.wing.toLowerCase().includes('wom') ? 'womens' : 'gents';
+        const target = state.draft[state.draftTab];
+        if (args.sharing) target.sharing = args.sharing;
+        if (typeof args.rent === 'number') target.rent = args.rent;
+        if (typeof args.deposit === 'number') target.deposit = args.deposit;
+        if (Array.isArray(args.roomTypes) && args.roomTypes.length > 0) {
+          target.roomTypes = args.roomTypes.map((r) => ({
+            sharingType: r.sharingType || 'Sharing',
+            pricePerMonth: Number(r.pricePerMonth) || 0,
+            depositAmount: r.depositAmount != null ? Number(r.depositAmount) : (target.deposit || 0),
+            foodAvailability: r.foodAvailability || '',
+            hasAc: Boolean(r.hasAc),
+            hasAttachedBath: Boolean(r.hasAttachedBath),
+          }));
+          const validPrices = target.roomTypes.map((r) => r.pricePerMonth).filter((x) => x > 0);
+          if (validPrices.length > 0) target.rent = Math.min(...validPrices);
+        }
+        savePersistedDraft();
+        state.draftEditMode = true;
+        selectStep('draft', true);
+        if (state.isManualView) renderManualView();
+        return { status: 'updated', wing: state.draftTab, draft: state.draft };
+      }
+      if (name === 'show_photos') {
+        selectStep('photos', true);
+        return { photos: state.photos.map(p => ({ label: p.label, removed: p.removed })) };
+      }
+      if (name === 'review_and_confirm') {
+        selectStep('review', true);
+        return { status: 'review_open', draft: state.draft };
+      }
+      if (name === 'log_lead_followup') {
+        const q = String(args.leadName || '').toLowerCase().trim();
+        const target = LEADS.find((l) => (l.name || '').toLowerCase().includes(q) || (l.phone || '').includes(q));
+        if (!target) return { status: 'not_found', leadName: args.leadName };
+        const nextStatus = args.status ? String(args.status).toUpperCase() : undefined;
+        if (nextStatus) {
+          const ok = confirm(`Update "${target.name}" status from ${target.status} to ${nextStatus}?`);
+          if (ok) target.status = nextStatus;
+        }
+        if (args.note) target.notes = args.note;
+        fetch(`/api/admin/leads/${target.id}/followups`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            note: args.note || '',
+            status: target.status,
+            adminName: args.adminName || undefined,
+          }),
+        }).catch(() => {});
+        if (state.activeStep === 'leads') selectStep('leads', true);
+        showToast(`Saved follow-up for ${target.name}`, 'success');
+        return { status: 'logged', lead: target.name, newStatus: target.status, note: args.note || '' };
+      }
+      if (name === 'log_followup') {
+        const q = String(args.hostelName || state.draft.name || '').toLowerCase();
+        const target = HOSTELS.find((h) => h.name.toLowerCase().includes(q));
+        if (!target) return { status: 'not_found', hostelName: args.hostelName };
+        if (args.vacancy) target.vacancy = String(args.vacancy).toUpperCase();
+        if (typeof args.vacantBeds === 'number') target.vacantBeds = args.vacantBeds;
+        fetch(`/api/admin/hostels/${target.id}/followups`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            vacancy: args.vacancy ? String(args.vacancy).toUpperCase() : undefined,
+            vacantBeds: typeof args.vacantBeds === 'number' ? args.vacantBeds : undefined,
+            note: args.note || '',
+            adminName: args.adminName || undefined,
+          }),
+        }).catch(() => {});
+        showToast(`Follow-up logged for ${target.name}`, 'success');
+        return { status: 'logged', hostel: target.name, vacancy: target.vacancy, vacantBeds: target.vacantBeds, note: args.note || '' };
+      }
+      if (name === 'publish_hostel') {
+        const q = String(args.hostelName || state.draft.name || '').toLowerCase();
+        const target = HOSTELS.find((h) => h.name.toLowerCase().includes(q));
+        if (!target) return { status: 'not_found', hostelName: args.hostelName };
+        const nextStatus = String(args.status || 'PUBLISHED').toUpperCase() === 'DRAFT' ? 'DRAFT' : 'PUBLISHED';
+        const approved = confirm(`Change "${target.name}" status from ${target.status || 'PUBLISHED'} to ${nextStatus}?`);
+        if (!approved) {
+          showToast(`Cancelled status change for ${target.name}`, 'info');
+          return { status: 'cancelled_by_user', hostel: target.name };
+        }
+        target.status = nextStatus;
+        fetch('/api/admin/hostels', {
+          method: 'PUT',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...target, status: nextStatus }),
+        }).catch(() => {});
+        showToast(`${target.name} → ${nextStatus}`, 'success');
+        return { status: 'updated', hostel: target.name, publishStatus: nextStatus };
+      }
+      if (name === 'select_result') {
+        const formatHostelSummary = (h) => ({
+          id: h.id,
+          name: h.name,
+          hostelType: h.hostelType,
+          genderType: h.genderType,
+          location: h.location,
+          district: h.district?.name || h.city,
+          area: h.area?.name || h.location,
+          landmark: h.landmark || null,
+          price: h.price,
+          vacancy: h.vacancy,
+          vacantBeds: h.vacantBeds ?? 0,
+          description: h.description || null,
+          amenities: h.amenities || [],
+          foodAvailability: h.foodAvailability || null,
+          updatedAt: h.updatedAt || null,
+          contactPhone: h.contactPhone || null,
+          whatsappNumber: h.whatsappNumber || null,
+          latitude: h.latitude || null,
+          longitude: h.longitude || null,
+          photoCount: (h.coverImage && !h.coverImage.includes('placeholder') ? 1 : 0) + (Array.isArray(h.galleryImages) ? h.galleryImages.length : 0),
+          roomTypes: (h.roomTypes || []).map((r) => ({
+            sharingType: r.sharingType,
+            pricePerMonth: r.pricePerMonth,
+            depositAmount: r.depositAmount || null,
+            foodAvailability: r.foodAvailability || null,
+            hasAc: Boolean(r.hasAc),
+            hasAttachedBath: Boolean(r.hasAttachedBath),
+          })),
+        });
+        const list = (state.nearbyResults && state.nearbyResults.hostels.length > 0)
+          ? state.nearbyResults.hostels.map((r) => HOSTELS.find((h) => h.id === r.id || h.name === r.name) || r)
+          : HOSTELS;
+        if (typeof args.index === 'number' && args.index >= 1 && args.index <= list.length) {
+          const picked = list[args.index - 1];
+          if (picked && picked.id) selectHostelToEdit(picked.id);
+          return { status: 'opened', index: args.index, hostel: formatHostelSummary(picked) };
+        }
+        if (args.query) {
+          const q = String(args.query).toLowerCase();
+          const matched = list.filter((h) => (h.name || '').toLowerCase().includes(q) || (h.location || '').toLowerCase().includes(q));
+          if (matched.length === 1) {
+            if (matched[0].id) selectHostelToEdit(matched[0].id);
+            return { status: 'opened', hostel: formatHostelSummary(matched[0]) };
+          }
+          if (matched.length > 1) {
+            state.nearbyResults = { placeName: `Matches for "${args.query}"`, radiusKm: null, hostels: matched.map((h) => ({ id: h.id, name: h.name, type: h.hostelType, gender: h.genderType, price: h.price, location: h.location, distanceKm: null })) };
+            selectStep('search', true);
+            return { status: 'multiple_matches', count: matched.length, options: matched.map((h, i) => ({ index: i + 1, name: h.name, location: h.location, price: h.price })) };
+          }
+          return { status: 'no_match', query: args.query };
+        }
+        return { status: 'missing_index_or_query' };
+      }
+      if (name === 'remember') {
+        const text = String(args.text || '').trim();
+        if (!text) return { status: 'empty' };
+        try {
+          const mems = JSON.parse(localStorage.getItem('hoztels_live_memories_v1') || '[]');
+          mems.unshift({ text, category: args.category || null, createdAt: new Date().toISOString() });
+          localStorage.setItem('hoztels_live_memories_v1', JSON.stringify(mems.slice(0, 50)));
+        } catch {}
+        fetch('/api/admin/memory', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, category: args.category || undefined }),
+        }).catch(() => {});
+        showToast('Saved to long-term memory', 'success');
+        return { status: 'remembered', text };
+      }
+      if (name === 'get_followups') {
+        const q = String(args.hostelName || state.draft.name || '').toLowerCase();
+        const target = HOSTELS.find((h) => h.name.toLowerCase().includes(q));
+        if (!target) return { status: 'not_found', hostelName: args.hostelName };
+        // Async fetch without blocking voice — return cached note plus trigger live load
+        fetch(`/api/admin/hostels/${target.id}/followups`, { credentials: 'include' })
+          .then((r) => r.ok ? r.json() : null)
+          .then((j) => {
+            if (j?.success && j.hostel?.followUps) {
+              target.followUps = j.hostel.followUps;
+              showToast(`Loaded ${j.hostel.followUps.length} follow-up(s) for ${target.name}`, 'info');
+            }
+          })
+          .catch(() => {});
+        return { hostel: target.name, vacancy: target.vacancy, vacantBeds: target.vacantBeds ?? 0, updatedAt: target.updatedAt || null, followUps: target.followUps || [] };
+      }
+      if (name === 'compare_hostels') {
+        const names = Array.isArray(args.names) ? args.names : [];
+        const picked = names.map((n) => HOSTELS.find((h) => h.name.toLowerCase().includes(String(n).toLowerCase()))).filter(Boolean);
+        if (picked.length === 0) return { status: 'none_found', requested: names };
+        return {
+          count: picked.length,
+          comparison: picked.map((h) => ({
+            name: h.name,
+            type: h.hostelType,
+            gender: h.genderType,
+            location: h.area?.name || h.location,
+            district: h.district?.name || h.city,
+            price: h.price,
+            vacancy: h.vacancy,
+            vacantBeds: h.vacantBeds ?? 0,
+            photoCount: (h.coverImage && !h.coverImage.includes('placeholder') ? 1 : 0) + (Array.isArray(h.galleryImages) ? h.galleryImages.length : 0),
+            hasGps: Boolean(h.latitude && h.longitude),
+            contactPhone: h.contactPhone || h.whatsappNumber || null,
+            roomTypes: (h.roomTypes || []).map((r) => ({ sharingType: r.sharingType, pricePerMonth: r.pricePerMonth, hasAc: r.hasAc, hasAttachedBath: r.hasAttachedBath })),
+          })),
+        };
+      }
+      if (name === 'close_overlay') {
+        dismissOverlay();
+        return { status: 'closed' };
+      }
+      if (name === 'save_hostel') {
+        confirmSaveHostel();
+        return { status: 'saved', name: state.draft.name, totalHostels: HOSTELS.length };
+      }
+      if (name === 'get_property_stats' || name === 'get_analytics_summary') {
+        selectStep('stats', true);
+        return getComputedStats();
+      }
+      if (name === 'query_hostels') {
+        const matches = HOSTELS.filter((h) => {
+          if (args.hostelType && (h.hostelType || '').toUpperCase() !== String(args.hostelType).toUpperCase()) return false;
+          if (args.genderType && (h.genderType || '').toUpperCase() !== String(args.genderType).toUpperCase()) return false;
+          if (args.location) {
+            const q = String(args.location).toLowerCase();
+            const terms = [
+              h.location || '',
+              h.city || '',
+              h.district?.name || '',
+              ...(h.district?.aliases || []),
+              h.area?.name || '',
+              ...(h.area?.aliases || []),
+            ].map((t) => String(t).toLowerCase());
+            if (!terms.some((t) => t.includes(q))) return false;
+          }
+          const prices = [h.price, ...(h.roomTypes || []).map((r) => r.pricePerMonth)].filter((x) => typeof x === 'number' && x > 0);
+          if (typeof args.maxPrice === 'number') {
+            if (prices.length === 0 || !prices.some((p) => p <= args.maxPrice)) return false;
+          }
+          if (typeof args.minPrice === 'number') {
+            if (prices.length === 0 || !prices.some((p) => p >= args.minPrice)) return false;
+          }
+          if (typeof args.hasAc === 'boolean') {
+            const ac = (h.roomTypes || []).some((r) => r.hasAc) || (h.amenities || []).some((a) => /\bac\b|air cond/i.test(a));
+            if (ac !== args.hasAc) return false;
+          }
+          if (typeof args.hasAttachedBath === 'boolean') {
+            const bath = (h.roomTypes || []).some((r) => r.hasAttachedBath);
+            if (bath !== args.hasAttachedBath) return false;
+          }
+          if (typeof args.hasFood === 'boolean') {
+            const fStr = [h.foodAvailability || '', ...(h.roomTypes || []).map((r) => r.foodAvailability || '')].join(' ').toLowerCase();
+            const hasFood = fStr.trim().length > 0 && !/no food|without food|self cook/i.test(fStr);
+            if (hasFood !== args.hasFood) return false;
+          }
+          if (args.sharingType) {
+            const s = String(args.sharingType).toLowerCase();
+            const matchShare = (h.roomTypes || []).some((r) => (r.sharingType || '').toLowerCase().includes(s));
+            if (!matchShare) return false;
+          }
+          if (args.vacancy && (h.vacancy || '').toUpperCase() !== String(args.vacancy).toUpperCase()) return false;
+          if (typeof args.minVacantBeds === 'number' && (h.vacantBeds || 0) < args.minVacantBeds) return false;
+          if (typeof args.isVerified === 'boolean' && Boolean(h.isVerified) !== args.isVerified) return false;
+          if (typeof args.isFeatured === 'boolean' && Boolean(h.isFeatured) !== args.isFeatured) return false;
+          if (typeof args.hasOwner === 'boolean' && Boolean(h.ownerId) !== args.hasOwner) return false;
+          if (typeof args.hasGps === 'boolean' && Boolean(h.latitude && h.longitude) !== args.hasGps) return false;
+          if (args.amenity) {
+            const am = String(args.amenity).toLowerCase();
+            if (!(h.amenities || []).some((a) => a.toLowerCase().includes(am))) return false;
+          }
+          return true;
+        });
+        const resultList = matches.map((h) => ({ id: h.id, name: h.name, type: h.hostelType, gender: h.genderType, price: h.price, location: h.location, distanceKm: null }));
+        state.nearbyResults = {
+          placeName: args.location || [args.genderType, args.hostelType].filter(Boolean).join(' ') || 'Filtered Results',
+          radiusKm: null,
+          hostels: resultList,
+        };
+        selectStep('search', true);
+        return {
+          count: matches.length,
+          hostels: resultList,
+        };
+      }
+      if (name === 'find_nearby') {
+        const LANDMARK_MAP = [
+          { keys: ['lulu mall trivandrum', 'lulu trivandrum', 'lulu tvm', 'lulu mall'], lat: 8.5002, lng: 76.8998, nearbyAreas: ['akkulam', 'eanchakkal', 'kulathoor', 'venpalavattom', 'chackai', 'petta'] },
+          { keys: ['lulu mall kochi', 'lulu kochi', 'lulu edappally'], lat: 10.0271, lng: 76.3080, nearbyAreas: ['edappally', 'edappilly', 'kaloor', 'kalamassery', 'palarivattom'] },
+          { keys: ['technopark', 'technopark phase 1', 'technopark phase 3', 'tp phase'], lat: 8.5581, lng: 76.8816, nearbyAreas: ['kazhakkoottam', 'kazhakootam', 'kazhakoottam', 'technopark', 'kulathoor', 'poundukadavu'] },
+          { keys: ['infosys', 'ust', 'ust global'], lat: 8.5326, lng: 76.8820, nearbyAreas: ['kulathoor', 'infosys', 'ust', 'kazhakkoottam', 'poundukadavu'] },
+          { keys: ['medical college', 'tvm mc'], lat: 8.5236, lng: 76.9284, nearbyAreas: ['medical college', 'pattom', 'ulloor', 'kumarapuram', 'kunnukuzhi'] },
+          { keys: ['thampanoor', 'central station', 'east fort', 'ksrtc'], lat: 8.4875, lng: 76.9525, nearbyAreas: ['thampanoor', 'palayam', 'pulimoodu', 'poojappura', 'ss kovil', 'bakery junction'] },
+          { keys: ['infopark', 'kakkanad'], lat: 10.0104, lng: 76.3619, nearbyAreas: ['kakkanad', 'infopark', 'kusumagiri', 'edappally'] },
+          { keys: ['kaloor', 'kaloor metro'], lat: 9.9950, lng: 76.2916, nearbyAreas: ['kaloor', 'palarivattom', 'edappally', 'kathrikadavu'] },
+        ];
+        const qPlace = String(args.placeName || '').toLowerCase().trim();
+        const preset = LANDMARK_MAP.find((lm) => lm.keys.some((k) => qPlace.includes(k)));
+        const refLat = preset ? preset.lat : args.lat;
+        const refLng = preset ? preset.lng : args.lng;
+        const radiusKm = typeof args.radiusKm === 'number' && args.radiusKm > 0 ? args.radiusKm : 5;
+        const nearbyTerms = Array.from(new Set([
+          ...(preset ? preset.nearbyAreas : []),
+          ...(Array.isArray(args.nearbyAreas) ? args.nearbyAreas.map((a) => String(a).toLowerCase()).filter(Boolean) : []),
+        ]));
+        const haversineKm = (lat1, lon1, lat2, lon2) => {
+          const R = 6371;
+          const dLat = (lat2 - lat1) * Math.PI / 180;
+          const dLon = (lon2 - lon1) * Math.PI / 180;
+          const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+          return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        };
+        const matches = [];
+        for (const h of HOSTELS) {
+          if (args.genderType && (h.genderType || '').toUpperCase() !== String(args.genderType).toUpperCase()) continue;
+          if (args.hostelType && (h.hostelType || '').toUpperCase() !== String(args.hostelType).toUpperCase()) continue;
+          if (typeof args.maxPrice === 'number') {
+            const prices = [h.price, ...(h.roomTypes || []).map((r) => r.pricePerMonth)].filter((x) => typeof x === 'number' && x > 0);
+            if (!prices.some((p) => p <= args.maxPrice)) continue;
+          }
+          if (typeof refLat === 'number' && typeof refLng === 'number' && h.latitude && h.longitude) {
+            const dist = haversineKm(refLat, refLng, h.latitude, h.longitude);
+            if (dist <= radiusKm) {
+              matches.push({ id: h.id, name: h.name, type: h.hostelType, gender: h.genderType, price: h.price, location: h.location, distanceKm: Number(dist.toFixed(2)), source: 'gps' });
+              continue;
+            }
+          }
+          if (nearbyTerms.length > 0 && !(h.latitude && h.longitude)) {
+            const text = `${h.location || ''} ${h.landmark || ''} ${h.area?.name || ''}`.toLowerCase();
+            if (nearbyTerms.some((t) => text.includes(t))) {
+              matches.push({ id: h.id, name: h.name, type: h.hostelType, gender: h.genderType, price: h.price, location: h.location, distanceKm: null, source: 'nearby_area_no_gps' });
+            }
+          }
+        }
+        matches.sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
+        state.nearbyResults = { placeName: args.placeName || 'requested landmark', radiusKm, hostels: matches };
+        selectStep('search', true);
+        return { placeName: args.placeName || 'requested landmark', matchedPreset: Boolean(preset), radiusKm, count: matches.length, hostels: matches };
+      }
+      if (name === 'get_lead_stats') {
+        selectStep('leads', true);
+        const byStatus = {};
+        for (const l of LEADS) {
+          const st = (l.status || 'NEW').toUpperCase();
+          byStatus[st] = (byStatus[st] || 0) + 1;
+        }
+        const toCall = LEADS.filter((l) => l.status === 'NEW' || l.status === 'DETAILS_RECEIVED');
+        const latest = LEADS.slice(0, 10).map((l) => ({
+          name: l.name,
+          phone: l.phone,
+          sharingChoice: l.sharingChoice || null,
+          status: l.status,
+          createdAt: l.createdAt,
+        }));
+        return { total: LEADS.length, toCallCount: toCall.length, byStatus, latest };
+      }
+      if (name === 'optimize_seo') {
+        generateSeoSuggestion(args.hostelName || state.draft.name, args.location || state.draft.location);
+        selectStep('seo', true);
+        return state.seo;
+      }
+      return { status: 'unknown_tool' };
+    }
+
+    function sendTextToGemini(text) {
+      if (!geminiWs || geminiWs.readyState !== WebSocket.OPEN) return false;
+      currentOutputTranscript = '';
+      geminiWs.send(JSON.stringify({
+        clientContent: {
+          turns: [{ role: 'user', parts: [{ text }] }],
+          turnComplete: true
+        }
+      }));
+      return true;
+    }
+
+    // ---- Voice Orb Volume Reaction Helper ----
+    let smoothedMicLevel = 0;
+    function updateOrbForMicLevel(level) {
+      smoothedMicLevel = smoothedMicLevel * 0.65 + level * 0.35;
+      const orb = document.querySelector('.voice-orb');
+      if (!orb) return;
+      if (state.isSpeaking || !state.isLive || state.isMuted || smoothedMicLevel < 0.015) {
+        if (!state.isSpeaking) {
+          orb.style.transform = '';
+          orb.style.boxShadow = '';
+        }
+        return;
+      }
+      const norm = Math.min(1, smoothedMicLevel * 5.5); // boost normal speech range
+      const scale = 1 + norm * 0.38;
+      const glow1 = Math.round(42 + norm * 48);
+      const glow2 = Math.round(85 + norm * 75);
+      const alpha1 = (0.45 + norm * 0.45).toFixed(2);
+      const alpha2 = (0.25 + norm * 0.40).toFixed(2);
+      orb.style.transform = `scale(${scale.toFixed(3)})`;
+      orb.style.boxShadow = `0 0 ${glow1}px rgba(56, 189, 248, ${alpha1}), 0 0 ${glow2}px rgba(99, 102, 241, ${alpha2}), inset 0 0 ${Math.round(24 + norm * 16)}px rgba(255, 255, 255, 0.85)`;
+    }
+
+    // ---- Microphone Capture (16kHz PCM Int16) ----
+    async function startMicCapture() {
+      if (micStream) return;
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        micAudioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        const actualRate = micAudioCtx.sampleRate || 16000;
+        const source = micAudioCtx.createMediaStreamSource(micStream);
+        micProcessor = micAudioCtx.createScriptProcessor(4096, 1, 1);
+        micProcessor.onaudioprocess = (e) => {
+          if (!state.isLive || state.isMuted) {
+            updateOrbForMicLevel(0);
+            return;
+          }
+          const raw = e.inputBuffer.getChannelData(0);
+          // Downsample if Android WebView ignored sampleRate: 16000 (e.g. ran at 48000 Hz)
+          const ratio = actualRate / 16000;
+          const outLen = ratio > 1.01 ? Math.floor(raw.length / ratio) : raw.length;
+          const int16 = new Int16Array(outLen);
+          let sumSq = 0;
+          for (let i = 0; i < outLen; i++) {
+            const srcIdx = ratio > 1.01 ? Math.min(raw.length - 1, Math.floor(i * ratio)) : i;
+            const s = Math.max(-1, Math.min(1, raw[srcIdx] * 2.2)); // gentle mic gain boost for mobile
+            sumSq += s * s;
+            int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+          }
+          const rms = Math.sqrt(sumSq / outLen);
+          updateOrbForMicLevel(rms);
+          if (!state.wsConnected || !geminiWs || geminiWs.readyState !== WebSocket.OPEN) return;
+          const b64 = arrayBufferToBase64(int16.buffer);
+          geminiWs.send(JSON.stringify({
+            realtimeInput: {
+              audio: { mimeType: 'audio/pcm;rate=16000', data: b64 }
+            }
+          }));
+        };
+        source.connect(micProcessor);
+        micProcessor.connect(micAudioCtx.destination);
+      } catch (err) {
+        showToast('Mic permission denied — using text prompts', 'warning');
+      }
+    }
+
+    function stopMicCapture() {
+      smoothedMicLevel = 0;
+      const orb = document.querySelector('.voice-orb');
+      if (orb) {
+        orb.style.transform = '';
+        orb.style.boxShadow = '';
+      }
+      if (micProcessor) {
+        try { micProcessor.disconnect(); } catch {}
+        micProcessor = null;
+      }
+      if (micAudioCtx) {
+        try { micAudioCtx.close(); } catch {}
+        micAudioCtx = null;
+      }
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+    }
+
+    // ---- Audio Playback (24kHz PCM Int16) ----
+    function playPcm24kChunk(base64Data) {
+      if (!playbackAudioCtx) {
+        playbackAudioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+        nextPlayTime = playbackAudioCtx.currentTime;
+      }
+      if (playbackAudioCtx.state === 'suspended') {
+        playbackAudioCtx.resume();
+      }
+      const binary = atob(base64Data);
+      const len = Math.floor(binary.length / 2);
+      if (len === 0) return;
+      const float32 = new Float32Array(len);
+      for (let i = 0; i < len; i++) {
+        const lo = binary.charCodeAt(i * 2);
+        const hi = binary.charCodeAt(i * 2 + 1);
+        let sample = (hi << 8) | lo;
+        if (sample >= 0x8000) sample -= 0x10000;
+        float32[i] = sample / 0x8000;
+      }
+      const buffer = playbackAudioCtx.createBuffer(1, float32.length, 24000);
+      buffer.getChannelData(0).set(float32);
+
+      const source = playbackAudioCtx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(playbackAudioCtx.destination);
+
+      const now = playbackAudioCtx.currentTime;
+      if (nextPlayTime < now) nextPlayTime = now + 0.22; // small buffer so mobile speaker never clips start of sentence
+      source.start(nextPlayTime);
+      nextPlayTime += buffer.duration;
+
+      activeSources.push(source);
+      state.isSpeaking = true;
+      document.getElementById('ambient-stage').classList.add('stage-active');
+
+      source.onended = () => {
+        activeSources = activeSources.filter(s => s !== source);
+        if (activeSources.length === 0) {
+          state.isSpeaking = false;
+          document.getElementById('ambient-stage').classList.remove('stage-active');
+        }
+      };
+    }
+
+    function stopPlayback() {
+      activeSources.forEach(s => { try { s.stop(); } catch {} });
+      activeSources = [];
+      if (playbackAudioCtx) nextPlayTime = playbackAudioCtx.currentTime;
+      state.isSpeaking = false;
+      document.getElementById('ambient-stage')?.classList.remove('stage-active');
+    }
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    // ---- Live / Mute / Manual Controls ----
+    function toggleMute() {
+      if (!state.isLive) return;
+      state.isMuted = !state.isMuted;
+      const stage = document.getElementById('ambient-stage');
+      const btn = document.getElementById('mute-btn');
+      const icon = document.getElementById('mute-icon');
+      const transcript = document.getElementById('live-transcript');
+
+      stage.classList.toggle('stage-muted', state.isMuted);
+      if (state.isMuted) {
+        btn.className = 'w-[52px] h-[52px] rounded-full bg-slate-900 border border-slate-900 text-white shadow-sm flex items-center justify-center transition-all active:scale-95';
+        icon.setAttribute('data-lucide', 'mic-off');
+        transcript.textContent = 'Microphone muted — tap mic to resume';
+        showToast('Microphone muted', 'info');
+      } else {
+        btn.className = 'w-[52px] h-[52px] rounded-full bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 shadow-sm flex items-center justify-center transition-all active:scale-95';
+        icon.setAttribute('data-lucide', 'mic');
+        transcript.textContent = 'Listening... Try "Add a gents hostel near Kaloor"';
+        showToast('Microphone active', 'success');
+      }
+      lucide.createIcons();
+    }
+
+    function toggleLiveSession() {
+      state.isLive = !state.isLive;
+      const stage = document.getElementById('ambient-stage');
+      const btn = document.getElementById('end-live-btn');
+      const icon = document.getElementById('end-live-icon');
+      const transcript = document.getElementById('live-transcript');
+
+      if (!state.isLive) {
+        state.isSpeaking = false;
+        disconnectGeminiLive(true);
+        stage.classList.add('stage-ended');
+        stage.classList.remove('stage-active');
+        btn.className = 'w-16 h-16 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-[0_10px_25px_-6px_rgba(16,185,129,0.55)] hover:opacity-95 flex items-center justify-center transition-all active:scale-95';
+        icon.setAttribute('data-lucide', 'phone');
+        transcript.textContent = 'Live session paused. Tap green button to resume.';
+        showToast('Live session ended', 'warning');
+      } else {
+        stage.classList.remove('stage-ended');
+        btn.className = 'w-16 h-16 rounded-full bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-[0_10px_25px_-6px_rgba(244,63,94,0.55)] hover:opacity-95 flex items-center justify-center transition-all active:scale-95';
+        icon.setAttribute('data-lucide', 'phone-off');
+        transcript.textContent = 'Connecting & requesting microphone...';
+        // Unlock audio playback on user tap (required by mobile browsers)
+        if (!playbackAudioCtx) {
+          playbackAudioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+          nextPlayTime = playbackAudioCtx.currentTime;
+        }
+        if (playbackAudioCtx.state === 'suspended') {
+          playbackAudioCtx.resume();
+        }
+        if (!state.wsConnected) {
+          const apiKey = localStorage.getItem('gemini_live_api_key') || DEFAULT_GEMINI_API_KEY;
+          const model = localStorage.getItem('gemini_live_model') || DEFAULT_GEMINI_MODEL;
+          const voice = localStorage.getItem('gemini_live_voice') || 'Aoede';
+          if (apiKey) {
+            connectGeminiLive(apiKey, model, voice);
+          } else {
+            openSettingsModal();
+          }
+        }
+        startMicCapture();
+        showToast('Live session resumed', 'success');
+      }
+      lucide.createIcons();
+    }
+
+    function toggleManualView() {
+      state.isManualView = !state.isManualView;
+      const manualPanel = document.getElementById('manual-view-panel');
+      const voiceCore = document.getElementById('voice-core');
+      const overlay = document.getElementById('overlay-card-wrapper');
+      const manualBtn = document.getElementById('manual-btn');
+
+      if (state.isManualView) {
+        voiceCore.classList.add('hidden');
+        overlay.classList.add('hidden');
+        manualPanel.classList.remove('hidden');
+        manualBtn.className = 'w-[52px] h-[52px] rounded-full bg-slate-900 border border-slate-900 text-white shadow-sm flex items-center justify-center transition-all active:scale-95';
+        renderManualView();
+      } else {
+        manualPanel.classList.add('hidden');
+        voiceCore.classList.remove('hidden');
+        manualBtn.className = 'w-[52px] h-[52px] rounded-full bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 shadow-sm flex items-center justify-center transition-all active:scale-95';
+        if (state.activeStep) overlay.classList.remove('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    function pulseOrbDemo() {
+      if (!state.isLive || state.isMuted) {
+        if (!state.isLive) toggleLiveSession();
+        if (state.isMuted) toggleMute();
+        return;
+      }
+      triggerSpeakingBurst('Listening closely... What would you like to update?', 2200);
+    }
+
+    function triggerSpeakingBurst(text, duration = 2000) {
+      const stage = document.getElementById('ambient-stage');
+      const transcript = document.getElementById('live-transcript');
+      state.isSpeaking = true;
+      stage.classList.add('stage-active');
+      transcript.textContent = text;
+
+      clearTimeout(window._speakTimeout);
+      window._speakTimeout = setTimeout(() => {
+        state.isSpeaking = false;
+        stage.classList.remove('stage-active');
+      }, duration);
+    }
+
+    // ---- Prompt Chips -> Gemini Live WebSocket or Fallback Simulation ----
+    function runPrompt(prompt) {
+      if (!state.isLive) toggleLiveSession();
+      if (state.isMuted) toggleMute();
+      if (state.isManualView) toggleManualView();
+
+      if (state.wsConnected && sendTextToGemini(prompt)) {
+        document.getElementById('live-transcript').textContent = `“${prompt}”`;
+        return;
+      }
+
+      triggerSpeakingBurst(`“${prompt}”`, 2400);
+
+      setTimeout(() => {
+        const p = prompt.toLowerCase();
+        if (p.includes('find') || p.includes('kaloor')) {
+          selectStep('search', true);
+          document.getElementById('live-transcript').textContent = 'Found 4 matching hostels across Kaloor & Technopark.';
+        } else if (p.includes('add gents')) {
+          state.draftTab = 'gents';
+          selectStep('draft', true);
+          document.getElementById('live-transcript').textContent = 'Drafted MetroGlow Residency — 3-sharing with food ₹6,500.';
+        } else if (p.includes('split')) {
+          state.draftTab = 'womens';
+          selectStep('draft', true);
+          document.getElementById('live-transcript').textContent = 'Split draft created for Women\'s wing (₹7,200/mo).';
+        } else if (p.includes('photo')) {
+          selectStep('photos', true);
+          document.getElementById('live-transcript').textContent = '3 property photos staged. Drop more or toggle removals.';
+        } else if (p.includes('save')) {
+          selectStep('review', true);
+          document.getElementById('live-transcript').textContent = 'Ready to save. Please confirm the draft details.';
+        }
+      }, 420);
+    }
+
+    // ---- Seed Leads (Matches hoztels.in-v2 Prisma Lead schema) ----
+    const LEADS = [
+      { id: 'l_101', hostelId: 'h_kaloor_metroglow', name: 'Arjun Nair', phone: '+91 98950 11223', email: 'arjun@example.com', sharingChoice: '3-Sharing (Kaloor)', status: 'VISIT_SCHEDULED', notes: 'Visiting tomorrow 5 PM', createdAt: '2026-12-29T04:10:00Z' },
+      { id: 'l_102', hostelId: 'h_tvm_grace', name: 'Meera Menon', phone: '+91 98950 44556', email: null, sharingChoice: '3-Sharing (Technopark)', status: 'NEW', notes: 'Asked for food menu', createdAt: '2026-12-29T03:45:00Z' },
+      { id: 'l_103', hostelId: 'h_tvm_technonest', name: 'Faisal K', phone: '+91 98950 77889', email: 'faisal@example.com', sharingChoice: '2-Sharing AC (Kazhakkoottam)', status: 'CONTACTED', notes: 'Shared rent details on WhatsApp', createdAt: '2026-12-29T02:20:00Z' },
+      { id: 'l_104', hostelId: 'h_kaloor_lakshmi', name: 'Ananya S', phone: '+91 98950 99001', email: null, sharingChoice: '2-Sharing (Kaloor)', status: 'DETAILS_RECEIVED', notes: 'Move-in next Monday', createdAt: '2026-12-29T01:15:00Z' }
+    ];
+
+    function getComputedStats() {
+      const byType = {};
+      const byTypeAndGender = {};
+      for (const h of HOSTELS) {
+        const t = (h.hostelType || 'UNKNOWN').toUpperCase();
+        const g = (h.genderType || 'UNKNOWN').toUpperCase();
+        byType[t] = (byType[t] || 0) + 1;
+        if (!byTypeAndGender[t]) byTypeAndGender[t] = { MEN: 0, WOMEN: 0, UNISEX: 0 };
+        byTypeAndGender[t][g] = (byTypeAndGender[t][g] || 0) + 1;
+      }
+      const gentsCount = HOSTELS.filter(h => h.genderType === 'MEN').length;
+      const womensCount = HOSTELS.filter(h => h.genderType === 'WOMEN').length;
+      const unisexCount = HOSTELS.filter(h => h.genderType === 'UNISEX').length;
+      const avgRent = HOSTELS.length ? Math.round(HOSTELS.reduce((s, h) => s + (h.price || 0), 0) / HOSTELS.length) : 0;
+      return {
+        totalProperties: HOSTELS.length,
+        gentsCount,
+        womensCount,
+        unisexCount,
+        byType,
+        byTypeAndGender,
+        avgRent,
+        monthlyViews: 14280 + state.savedHostelsCount * 42,
+        whatsappClicks: 386 + state.savedHostelsCount * 3,
+        hotLeads: LEADS.filter(l => l.status === 'NEW' || l.status === 'VISIT_SCHEDULED').length
+      };
+    }
+
+    function generateSeoSuggestion(name, location) {
+      const cleanName = name || state.draft.name;
+      const cleanLoc = location || state.draft.location;
+      const wing = state.draftTab === 'gents' ? 'Gents' : 'Women\'s';
+      const rent = state.draft[state.draftTab].rent;
+      state.seo = {
+        title: `${cleanName} — ${wing} Hostel in ${cleanLoc} | ₹${rent.toLocaleString()}/mo`,
+        meta: `Book ${cleanName} (${wing} PG/Hostel) near ${cleanLoc}. Verified rooms starting at ₹${rent.toLocaleString()}/month with food, Wi-Fi & zero brokerage on Hoztels.in.`,
+        keywords: `${wing.toLowerCase()} hostel ${cleanLoc.toLowerCase()}, pg near ${cleanLoc.toLowerCase()}, ${cleanName.toLowerCase()}, hoztels kerala`
+      };
+    }
+
+    // ---- Step Tabs & Progressive Disclosure Overlay ----
+    function selectStep(step, showOverlay = true) {
+      state.activeStep = step;
+
+      // Style pills
+      ['search', 'draft', 'photos', 'review', 'stats', 'leads', 'seo'].forEach(s => {
+        const btn = document.getElementById(`step-${s}`);
+        if (!btn) return;
+        if (s === step) {
+          btn.className = 'shrink-0 px-3.5 sm:px-0 py-2.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium step-pill-active transition-all';
+        } else {
+          btn.className = 'shrink-0 px-3.5 sm:px-0 py-2.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium bg-white border border-slate-200/90 text-slate-700 hover:border-slate-300 shadow-sm transition-all';
+        }
+      });
+
+      if (state.isManualView) toggleManualView();
+      if (!showOverlay) return;
+
+      const wrapper = document.getElementById('overlay-card-wrapper');
+      const title = document.getElementById('overlay-title');
+      const dot = document.getElementById('overlay-dot');
+      const body = document.getElementById('overlay-body');
+
+      // Re-trigger slide animation
+      wrapper.classList.remove('hidden', 'overlay-enter');
+      void wrapper.offsetWidth;
+      wrapper.classList.add('overlay-enter');
+
+      if (step === 'search') {
+        if (state.nearbyResults) {
+          title.textContent = `Near ${state.nearbyResults.placeName} (${state.nearbyResults.hostels.length})`;
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          body.innerHTML = state.nearbyResults.hostels.length === 0
+            ? `<div class="text-xs text-slate-500 text-center py-4">No properties found within ${state.nearbyResults.radiusKm} km.</div>`
+            : state.nearbyResults.hostels.map(h => `
+              <div onclick="if('${h.id || ''}') selectHostelToEdit('${h.id || ''}')" class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer transition-colors flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-slate-900 truncate">${h.name}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${h.location || ''} • ${genderLabel(h.gender)} • ${h.type || ''}</div>
+                </div>
+                <div class="flex flex-col items-end shrink-0 gap-1">
+                  <span class="text-xs font-bold text-slate-900">${h.price > 0 ? '₹' + h.price.toLocaleString() : 'N/A'}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${h.distanceKm != null ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
+                    ${h.distanceKm != null ? h.distanceKm + ' km' : 'nearby area'}
+                  </span>
+                </div>
+              </div>
+            `).join('');
+        } else {
+        title.textContent = 'Search Results';
+        dot.className = 'w-2 h-2 rounded-full bg-sky-500';
+        body.innerHTML = HOSTELS.map(h => `
+          <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-900 truncate">${h.name}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${h.location} • ${genderLabel(h.genderType)} • ${primaryRoomLabel(h)}</div>
+            </div>
+            <div class="flex flex-col items-end shrink-0 gap-1">
+              <span class="text-xs font-bold text-slate-900">₹${h.price.toLocaleString()}</span>
+              <button onclick="selectHostelToEdit('${h.id}')" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-medium text-indigo-600 hover:bg-indigo-50 transition-colors">
+                Edit
+              </button>
+            </div>
+          </div>
+        `).join('');
+        }
+      } else if (step === 'draft') {
+        title.textContent = state.draftEditMode ? 'Edit Draft' : 'Property Details';
+        dot.className = state.draftEditMode ? 'w-2 h-2 rounded-full bg-indigo-500' : 'w-2 h-2 rounded-full bg-emerald-500';
+        const active = state.draft[state.draftTab];
+        if (!state.draftEditMode) {
+          body.innerHTML = `
+            <div class="space-y-2.5 text-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-slate-900 truncate">${state.draft.name || 'Untitled Property'}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${state.draft.location || '—'}</div>
+                </div>
+                <button onclick="state.draftEditMode = true; selectStep('draft', true)" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white text-[11px] font-semibold transition-colors">
+                  Edit
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">${state.draft.hostelType || 'HOSTEL'}</span>
+                <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${state.draftTab === 'gents' ? 'Gents' : 'Women\'s'}</span>
+                <span class="px-2 py-0.5 rounded ${state.draft.vacancy === 'FULL' ? 'bg-rose-50 text-rose-700' : state.draft.vacancy === 'FEW_LEFT' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}">${(state.draft.vacancy || 'AVAILABLE').replace('_', ' ')}${state.draft.vacantBeds ? ' • ' + state.draft.vacantBeds + ' beds' : ''}</span>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                <span class="text-slate-500">Starting Rent</span>
+                <span class="font-bold text-slate-900">${active.rent > 0 ? '₹' + active.rent.toLocaleString() + '/mo' : 'N/A'}</span>
+              </div>
+              ${(active.roomTypes && active.roomTypes.length > 0) ? `
+                <div class="space-y-1">
+                  ${active.roomTypes.map(r => `
+                    <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/70 flex items-center justify-between gap-2 text-[11px]">
+                      <span class="text-slate-700"><span class="font-semibold text-slate-900">${r.sharingType}</span> ${r.hasAc ? '• AC' : '• Non-AC'}${r.hasAttachedBath ? ' • Attached' : ''}${r.foodAvailability ? ' • ' + r.foodAvailability : ''}</span>
+                      <span class="font-bold text-emerald-700 shrink-0">₹${(r.pricePerMonth || 0).toLocaleString()}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+              ${state.draft.contactPhone ? `
+                <div class="flex items-center justify-between text-[11px] pt-1">
+                  <span class="text-slate-500">Phone: <span class="font-medium text-slate-800">${state.draft.contactPhone}</span></span>
+                  <button onclick="if(confirm('Call ${state.draft.contactPhone}?')) window.location.href='tel:${String(state.draft.contactPhone).replace(/[^0-9+]/g, '')}'" class="px-2.5 py-1 rounded-md bg-emerald-600 text-white text-[10px] font-semibold">Call</button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        } else {
+        body.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-semibold uppercase text-indigo-600">Editing Mode</span>
+            <button onclick="state.draftEditMode = false; selectStep('draft', true)" class="text-[11px] font-medium text-slate-500 hover:text-slate-900">Done</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl mb-1">
+            <button onclick="switchDraftTab('gents')" class="py-1.5 rounded-lg text-xs font-medium transition-all ${state.draftTab === 'gents' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">Gents</button>
+            <button onclick="switchDraftTab('womens')" class="py-1.5 rounded-lg text-xs font-medium transition-all ${state.draftTab === 'womens' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">Women's</button>
+          </div>
+          <div class="space-y-2 pt-1">
+            <label class="block text-[11px] font-medium text-slate-500">Property Name
+              <input type="text" value="${state.draft.name || ''}" onchange="state.draft.name = this.value; savePersistedDraft(); showToast('Updated name', 'info')" placeholder="e.g. MetroGlow Residency" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+            </label>
+            <label class="block text-[11px] font-medium text-slate-500">Location / Area
+              <input type="text" value="${state.draft.location || ''}" onchange="state.draft.location = this.value; savePersistedDraft(); showToast('Updated location', 'info')" placeholder="e.g. Kazhakkoottam, Thiruvananthapuram" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block text-[11px] font-medium text-slate-500">Type
+                <select onchange="state.draft.hostelType = this.value; savePersistedDraft()" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-900 bg-white focus:outline-none">
+                  ${['HOSTEL', 'PG', 'FLAT', 'HOUSE', 'ROOM', 'MESS', 'LODGE'].map(t => `<option value="${t}" ${(state.draft.hostelType || 'HOSTEL') === t ? 'selected' : ''}>${t}</option>`).join('')}
+                </select>
+              </label>
+              <label class="block text-[11px] font-medium text-slate-500">Vacancy
+                <select onchange="state.draft.vacancy = this.value; savePersistedDraft()" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-900 bg-white focus:outline-none">
+                  ${['AVAILABLE', 'FEW_LEFT', 'FULL'].map(v => `<option value="${v}" ${(state.draft.vacancy || 'AVAILABLE') === v ? 'selected' : ''}>${v.replace('_', ' ')}</option>`).join('')}
+                </select>
+              </label>
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-medium text-slate-500">Room Plans (${(active.roomTypes || []).length})</div>
+              ${(active.roomTypes && active.roomTypes.length > 0)
+                ? active.roomTypes.map(r => `
+                  <div class="px-2.5 py-2 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 text-[11px]">
+                    <div class="min-w-0">
+                      <span class="font-semibold text-slate-900">${r.sharingType}</span>
+                      <span class="text-slate-500 ml-1">${r.hasAc ? '• AC' : '• Non-AC'}${r.hasAttachedBath ? ' • Attached' : ''}${r.foodAvailability ? ' • ' + r.foodAvailability : ''}</span>
+                    </div>
+                    <span class="font-bold text-emerald-700 shrink-0">₹${(r.pricePerMonth || 0).toLocaleString()}</span>
+                  </div>
+                `).join('')
+                : `<input type="text" value="${active.sharing}" onchange="updateDraftField('sharing', this.value)" placeholder="e.g. 2-Sharing, 3-Sharing" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />`
+              }
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block text-[11px] font-medium text-slate-500">Monthly Rent (₹)
+                <input type="number" value="${active.rent}" onchange="updateDraftField('rent', this.value)" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+              </label>
+              <label class="block text-[11px] font-medium text-slate-500">Deposit (₹)
+                <input type="number" value="${active.deposit}" onchange="updateDraftField('deposit', this.value)" class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+              </label>
+            </div>
+            <label class="block text-[11px] font-medium text-slate-500">Phone / WhatsApp <span class="text-rose-500">*</span>
+              <input type="text" required value="${state.draft.contactPhone || ''}" onchange="state.draft.contactPhone = this.value; savePersistedDraft(); showToast('Updated phone', 'info')" placeholder="+91 ..." class="mt-1 w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+            </label>
+          </div>
+        `;
+        }
+      } else if (step === 'photos') {
+        title.textContent = 'Staged Photos';
+        dot.className = 'w-2 h-2 rounded-full bg-violet-500';
+        body.innerHTML = `
+          <div class="grid grid-cols-3 gap-2">
+            ${state.photos.map((ph, idx) => {
+              const isCover = Boolean(ph.isCover || (!state.photos.some(x => x.isCover && !x.removed) && !ph.removed && idx === state.photos.findIndex(x => !x.removed)));
+              return `
+              <div class="relative rounded-xl overflow-hidden border-2 ${ph.removed ? 'border-rose-300 opacity-50' : isCover ? 'border-emerald-500 shadow-sm' : 'border-slate-200'}">
+                <img src="${ph.url}" alt="${ph.label}" loading="lazy" decoding="async" class="w-full h-16 object-cover ${ph.removed ? 'grayscale' : ''}" />
+                ${isCover && !ph.removed ? `<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold">Cover</span>` : ''}
+                <div class="grid ${!ph.removed && !isCover ? 'grid-cols-2' : 'grid-cols-1'} divide-x divide-slate-100 bg-white">
+                  ${!ph.removed && !isCover ? `<button onclick="setCoverPhoto('${ph.id}')" class="py-1 text-[9px] font-semibold text-emerald-700 hover:bg-emerald-50">Cover</button>` : ''}
+                  <button onclick="togglePhoto('${ph.id}')" class="py-1 text-[9px] font-medium ${ph.removed ? 'text-emerald-600' : 'text-rose-600'} hover:bg-slate-50">
+                    ${ph.removed ? 'Restore' : 'Remove'}
+                  </button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+          <label class="flex items-center justify-center gap-2 border border-dashed border-slate-300 rounded-xl py-2.5 px-3 text-xs text-slate-500 hover:border-indigo-400 hover:text-indigo-600 cursor-pointer transition-colors">
+            <input type="file" accept="image/*" multiple class="hidden" onchange="addManualPhotos(event)" />
+            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+            <span>Drop or upload photos</span>
+          </label>
+        `;
+      } else if (step === 'review') {
+        title.textContent = 'Confirm Save';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        const active = state.draft[state.draftTab];
+        const keptPhotos = state.photos.filter(p => !p.removed).length;
+        body.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5 text-xs">
+            <div class="flex justify-between"><span class="text-slate-500">Property</span><span class="font-semibold text-slate-900">${state.draft.name}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Wing</span><span class="font-medium text-indigo-700">${state.draftTab === 'gents' ? 'Gents' : 'Women\'s'}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Plan</span><span class="font-medium text-slate-900">${active.sharing}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Rent</span><span class="font-bold text-slate-900">₹${active.rent.toLocaleString()}/mo</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Photos Ready</span><span class="font-medium text-slate-900">${keptPhotos}</span></div>
+          </div>
+          <button onclick="confirmSaveHostel()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>Confirm Save</span>
+          </button>
+        `;
+      } else if (step === 'stats') {
+        title.textContent = 'Property Stats & Analytics';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        const st = getComputedStats();
+        body.innerHTML = `
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="text-[11px] text-slate-500">Total Hostels</div>
+              <div class="text-lg font-bold text-slate-900 mt-0.5">${st.totalProperties}</div>
+              <div class="text-[10px] text-slate-400">${st.gentsCount} Gents • ${st.womensCount} Women's</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="text-[11px] text-slate-500">Avg Rent</div>
+              <div class="text-lg font-bold text-slate-900 mt-0.5">₹${st.avgRent.toLocaleString()}</div>
+              <div class="text-[10px] text-emerald-600">Live mock average</div>
+            </div>
+            <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100">
+              <div class="text-[11px] text-indigo-600">Monthly Views</div>
+              <div class="text-base font-bold text-slate-900 mt-0.5">${st.monthlyViews.toLocaleString()}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
+              <div class="text-[11px] text-emerald-700">WhatsApp Clicks</div>
+              <div class="text-base font-bold text-slate-900 mt-0.5">${st.whatsappClicks}</div>
+            </div>
+          </div>
+        `;
+      } else if (step === 'leads') {
+        title.textContent = 'Recent Leads';
+        dot.className = 'w-2 h-2 rounded-full bg-sky-500';
+        body.innerHTML = LEADS.map(l => `
+          <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-900 truncate">${l.name}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${l.sharingChoice || 'General inquiry'} • ${l.phone}</div>
+            </div>
+            <div class="flex flex-col items-end shrink-0 gap-1">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${l.status === 'VISIT_SCHEDULED' ? 'bg-rose-50 text-rose-600 border border-rose-200/70' : l.status === 'NEW' ? 'bg-sky-50 text-sky-600 border border-sky-200/70' : 'bg-amber-50 text-amber-700 border border-amber-200/70'}">${l.status}</span>
+              ${l.phone ? `<button onclick="if(confirm('Call ${String(l.name).replace(/'/g, '')} (${l.phone})?')) window.location.href='tel:${String(l.phone).replace(/[^0-9+]/g, '')}'" class="px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition-colors">Call</button>` : ''}
+            </div>
+          </div>
+        `).join('');
+      } else if (step === 'seo') {
+        title.textContent = 'SEO Optimizer';
+        dot.className = 'w-2 h-2 rounded-full bg-violet-500';
+        if (!state.seo) generateSeoSuggestion(state.draft.name, state.draft.location);
+        body.innerHTML = `
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-violet-50/60 border border-violet-100">
+              <div class="text-[10px] font-semibold uppercase text-violet-600 mb-1">SEO Title</div>
+              <div class="font-medium text-slate-900 leading-snug">${state.seo.title}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="text-[10px] font-semibold uppercase text-slate-500 mb-1">Meta Description</div>
+              <div class="text-slate-700 leading-relaxed">${state.seo.meta}</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-white border border-slate-200/70">
+              <div class="text-[10px] font-semibold uppercase text-slate-400 mb-1">Keywords</div>
+              <div class="text-[11px] text-slate-600">${state.seo.keywords}</div>
+            </div>
+            <button onclick="generateSeoSuggestion(); selectStep('seo', true); showToast('Regenerated SEO preview', 'success')" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-violet-600 text-white text-xs font-semibold transition-colors">
+              Regenerate for Active Draft
+            </button>
+          </div>
+        `;
+      }
+
+      lucide.createIcons();
+    }
+
+    function dismissOverlay() {
+      document.getElementById('overlay-card-wrapper').classList.add('hidden');
+    }
+
+    function selectHostelToEdit(id) {
+      const h = HOSTELS.find(x => x.id === id);
+      if (!h) return;
+      state.draft.name = h.name;
+      state.draft.location = `${h.location}, ${h.city}`;
+      state.draft.hostelType = h.hostelType || 'HOSTEL';
+      state.draft.vacancy = h.vacancy || 'AVAILABLE';
+      state.draft.vacantBeds = h.vacantBeds ?? 0;
+      state.draft.contactPhone = h.contactPhone || h.whatsappNumber || '';
+      state.draftTab = h.genderType === 'WOMEN' ? 'womens' : 'gents';
+      state.draft[state.draftTab].sharing = primaryRoomLabel(h);
+      state.draft[state.draftTab].rent = h.price;
+      state.draft[state.draftTab].deposit = h.roomTypes?.[0]?.depositAmount || 0;
+      state.draft[state.draftTab].roomTypes = Array.isArray(h.roomTypes) ? h.roomTypes : [];
+      state.draftEditMode = false;
+      selectStep('draft', true);
+      showToast(`Viewing ${h.name}`, 'info');
+    }
+
+    function switchDraftTab(tab) {
+      state.draftTab = tab;
+      selectStep('draft', true);
+    }
+
+    function updateDraftField(field, value) {
+      state.draft[state.draftTab][field] = field === 'sharing' ? value : (parseInt(value, 10) || 0);
+      savePersistedDraft();
+      if (state.activeStep === 'review') selectStep('review', true);
+      if (state.isManualView) renderManualView();
+      showToast(`Updated ${field}`, 'info');
+    }
+
+    function setCoverPhoto(id) {
+      state.photos.forEach((p) => { p.isCover = p.id === id; });
+      selectStep('photos', true);
+      showToast('Updated cover photo', 'success');
+    }
+
+    function togglePhoto(id) {
+      const ph = state.photos.find(x => x.id === id);
+      if (!ph) return;
+      ph.removed = !ph.removed;
+      selectStep('photos', true);
+      showToast(ph.removed ? `Marked ${ph.label} for removal` : `Restored ${ph.label}`, ph.removed ? 'warning' : 'info');
+    }
+
+    async function addManualPhotos(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      for (let idx = 0; idx < files.length; idx++) {
+        const f = files[idx];
+        let uploadedUrl = URL.createObjectURL(f);
+        try {
+          const fd = new FormData();
+          fd.append('file', f);
+          const upRes = await fetch('/api/admin/upload', { method: 'POST', credentials: 'include', body: fd });
+          if (upRes.ok) {
+            const upJson = await upRes.json();
+            if (upJson?.url) uploadedUrl = upJson.url;
+          }
+        } catch {}
+        state.photos.push({
+          id: 'u-' + Date.now() + '-' + idx,
+          label: f.name.split('.')[0].slice(0, 12),
+          url: uploadedUrl,
+          removed: false
+        });
+      }
+      selectStep('photos', true);
+      showToast(`Staged ${files.length} photo(s)`, 'success');
+      e.target.value = '';
+    }
+
+    async function confirmSaveHostel() {
+      if (!String(state.draft.contactPhone || '').trim()) {
+        selectStep('draft', true);
+        showToast('Phone number is required before saving', 'warning');
+        return;
+      }
+      state.photos = state.photos.filter(p => !p.removed);
+      const genderType = state.draftTab === 'gents' ? 'MEN' : 'WOMEN';
+      const active = state.draft[state.draftTab];
+      const loc = state.draft.location.split(',')[0].replace(/^Near\s+/i, '').trim() || 'Kerala';
+      const city = state.draft.location.split(',')[1]?.trim() || 'Thiruvananthapuram';
+      const existing = HOSTELS.find(h => h.name.toLowerCase() === state.draft.name.toLowerCase() && h.genderType === genderType);
+      const slug = existing?.slug || state.draft.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const keptUrls = state.photos.filter(p => !p.removed && p.url && !p.url.startsWith('blob:'));
+      const chosenCover = keptUrls.find(p => p.isCover)?.url || keptUrls[0]?.url || existing?.coverImage || '/uploads/placeholder.jpg';
+      const galleryUrls = keptUrls.map(p => p.url).filter(u => u !== chosenCover);
+      const payload = {
+        ...(existing ? { id: existing.id } : {}),
+        slug,
+        name: state.draft.name,
+        hostelType: state.draft.hostelType || existing?.hostelType || 'HOSTEL',
+        genderType,
+        location: loc,
+        city,
+        address: state.draft.location,
+        landmark: state.draft.landmark || existing?.landmark || '',
+        description: state.draft.description || existing?.description || '',
+        price: active.rent,
+        rentType: 'MONTHLY',
+        foodAvailability: state.draft.foodAvailability || active.sharing,
+        vacancy: state.draft.vacancy || existing?.vacancy || 'AVAILABLE',
+        vacantBeds: state.draft.vacantBeds ?? existing?.vacantBeds ?? 0,
+        amenities: state.draft.amenities || existing?.amenities || ['Wi-Fi', 'Food'],
+        contactPhone: state.draft.contactPhone || existing?.contactPhone || '',
+        whatsappNumber: state.draft.whatsappNumber || state.draft.contactPhone || existing?.whatsappNumber || '',
+        coverImage: chosenCover,
+        galleryImages: galleryUrls,
+        roomTypes: [
+          { sharingType: active.sharing, pricePerMonth: active.rent, depositAmount: active.deposit, foodAvailability: 'With Food', isAvailable: true, hasAttachedBath: true, hasAc: false }
+        ]
+      };
+
+      // Try real Postgres save via production API (or proxied local Next.js API)
+      let savedRemotely = false;
+      try {
+        const res = await apiFetch('/api/admin/hostels', {
+          method: existing ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.success && json.data) {
+            savedRemotely = true;
+            if (existing) Object.assign(existing, json.data);
+            else HOSTELS.unshift(json.data);
+          }
+        }
+      } catch {}
+
+      if (!savedRemotely) {
+        if (existing) {
+          existing.price = active.rent;
+          existing.location = loc;
+          if (existing.roomTypes?.[0]) {
+            existing.roomTypes[0].sharingType = active.sharing;
+            existing.roomTypes[0].pricePerMonth = active.rent;
+            existing.roomTypes[0].depositAmount = active.deposit;
+          }
+        } else {
+          const newId = 'h_' + Date.now();
+          HOSTELS.unshift({ ...payload, id: newId, roomTypes: payload.roomTypes.map(r => ({ ...r, id: 'rt_' + Date.now(), hostelId: newId })) });
+        }
+      }
+
+      state.savedHostelsCount++;
+      dismissOverlay();
+      document.getElementById('live-transcript').textContent = `Saved "${state.draft.name}" (${genderLabel(genderType)})${savedRemotely ? ' to production DB' : ' locally only — NOT in production'}.`;
+      showToast(savedRemotely ? `Saved "${state.draft.name}" to production DB` : `Saved locally only — sign in / set mobile token`, savedRemotely ? 'success' : 'warning');
+      return { status: savedRemotely ? 'saved_to_production' : 'saved_locally_only', savedRemotely, name: state.draft.name };
+    }
+
+    // ---- Manual View Content ----
+    function renderManualView() {
+      const el = document.getElementById('manual-view-content');
+      el.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${HOSTELS.map(h => `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-slate-900 truncate">${h.name}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">${h.location} • ${genderLabel(h.genderType)} • ${primaryRoomLabel(h)}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-xs font-bold text-slate-900">₹${h.price.toLocaleString()}</div>
+                <button onclick="selectHostelToEdit('${h.id}')" class="text-[10px] font-medium text-indigo-600 hover:underline">Edit Draft</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
+          <div class="text-xs font-semibold text-slate-900">Active Draft: ${state.draft.name}</div>
+          <div class="text-[11px] text-slate-500">Gents: ${state.draft.gents.sharing} (₹${state.draft.gents.rent.toLocaleString()}) • Women's: ${state.draft.womens.sharing} (₹${state.draft.womens.rent.toLocaleString()})</div>
+        </div>
+      `;
+    }
+
+    // ---- Toast Notifications ----
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const dotColor = type === 'success' ? 'bg-emerald-500' : type === 'warning' ? 'bg-amber-500' : 'bg-indigo-500';
+      toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-white border border-slate-200/90 shadow-lg text-xs font-medium text-slate-800 transition-all duration-300 translate-y-2 opacity-0';
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0 ${dotColor}"></span><span>${message}</span>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 280);
+      }, 2600);
+    }
+  </script>
+</body>
+</html>
