@@ -494,6 +494,30 @@
           </select>
         </label>
 
+        <div class="grid grid-cols-1 gap-3 pt-1 border-t border-slate-100">
+          <label class="block text-xs font-medium text-slate-700">
+            Production Server URL
+            <input
+              id="hoztels-server-url-input"
+              type="text"
+              placeholder="https://hoztels.in"
+              autocomplete="off"
+              class="mt-1.5 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-400"
+            />
+          </label>
+
+          <label class="block text-xs font-medium text-slate-700">
+            Mobile Voice Token (MOBILE_VOICE_TOKEN)
+            <input
+              id="hoztels-mobile-token-input"
+              type="password"
+              placeholder="Leave blank if using web login"
+              autocomplete="off"
+              class="mt-1.5 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-400"
+            />
+          </label>
+        </div>
+
         <div id="settings-status" class="text-[11px] text-slate-500 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
           Not connected. Enter your API key to start live voice + tool calls.
         </div>
@@ -914,6 +938,10 @@
       document.getElementById('gemini-api-key-input').value = localStorage.getItem('gemini_live_api_key') || DEFAULT_GEMINI_API_KEY;
       document.getElementById('gemini-model-input').value = localStorage.getItem('gemini_live_model') || DEFAULT_GEMINI_MODEL;
       document.getElementById('gemini-voice-select').value = localStorage.getItem('gemini_live_voice') || 'Aoede';
+      const urlEl = document.getElementById('hoztels-server-url-input');
+      const tokEl = document.getElementById('hoztels-mobile-token-input');
+      if (urlEl) urlEl.value = localStorage.getItem('hoztels_server_url') || 'https://hoztels.in';
+      if (tokEl) tokEl.value = localStorage.getItem('hoztels_mobile_token') || '';
     }
 
     function openSettingsModal() {
@@ -935,6 +963,10 @@
       const apiKey = document.getElementById('gemini-api-key-input').value.trim();
       const model = document.getElementById('gemini-model-input').value.trim() || DEFAULT_GEMINI_MODEL;
       const voice = document.getElementById('gemini-voice-select').value || 'Aoede';
+      const serverUrl = (document.getElementById('hoztels-server-url-input')?.value || 'https://hoztels.in').trim();
+      const mobileToken = (document.getElementById('hoztels-mobile-token-input')?.value || '').trim();
+      localStorage.setItem('hoztels_server_url', serverUrl);
+      localStorage.setItem('hoztels_mobile_token', mobileToken);
       if (!apiKey) {
         setSettingsStatus('Please enter a Gemini API key.');
         showToast('API key is required', 'warning');
