@@ -2601,9 +2601,19 @@
         whatsappNumber: state.draft.whatsappNumber || state.draft.contactPhone || existing?.whatsappNumber || '',
         coverImage: chosenCover,
         galleryImages: galleryUrls,
-        roomTypes: [
-          { sharingType: active.sharing, pricePerMonth: active.rent, depositAmount: active.deposit, foodAvailability: 'With Food', isAvailable: true, hasAttachedBath: true, hasAc: false }
-        ]
+        roomTypes: (Array.isArray(active.roomTypes) && active.roomTypes.length > 0)
+          ? active.roomTypes.map((r) => ({
+              sharingType: r.sharingType || 'Sharing',
+              pricePerMonth: Number(r.pricePerMonth) || 0,
+              depositAmount: r.depositAmount != null ? Number(r.depositAmount) : (active.deposit || 0),
+              foodAvailability: r.foodAvailability || null,
+              isAvailable: r.isAvailable !== false,
+              hasAttachedBath: Boolean(r.hasAttachedBath),
+              hasAc: Boolean(r.hasAc),
+            }))
+          : [
+              { sharingType: active.sharing, pricePerMonth: active.rent, depositAmount: active.deposit, foodAvailability: state.draft.foodAvailability || null, isAvailable: true, hasAttachedBath: false, hasAc: false }
+            ]
       };
 
       // Try real Postgres save via production API (or proxied local Next.js API)
@@ -2639,11 +2649,30 @@
         }
       }
 
+      const savedName = state.draft.name;
       state.savedHostelsCount++;
+      state.draft = {
+        name: '',
+        location: '',
+        hostelType: 'HOSTEL',
+        vacancy: 'AVAILABLE',
+        vacantBeds: 0,
+        landmark: '',
+        description: '',
+        amenities: [],
+        foodAvailability: '',
+        contactPhone: '',
+        whatsappNumber: '',
+        gents: { sharing: '', rent: 0, deposit: 0, roomTypes: [] },
+        womens: { sharing: '', rent: 0, deposit: 0, roomTypes: [] },
+      };
+      state.draftEditMode = false;
+      state.draftTab = 'gents';
+      savePersistedDraft();
       dismissOverlay();
-      document.getElementById('live-transcript').textContent = `Saved "${state.draft.name}" (${genderLabel(genderType)})${savedRemotely ? ' to production DB' : ' locally only — NOT in production'}.`;
-      showToast(savedRemotely ? `Saved "${state.draft.name}" to production DB` : `Saved locally only — sign in / set mobile token`, savedRemotely ? 'success' : 'warning');
-      return { status: savedRemotely ? 'saved_to_production' : 'saved_locally_only', savedRemotely, name: state.draft.name };
+      document.getElementById('live-transcript').textContent = `Saved "${savedName}" (${genderLabel(genderType)})${savedRemotely ? ' to production DB' : ' locally only — NOT in production'}.`;
+      showToast(savedRemotely ? `Saved "${savedName}" to production DB` : `Saved locally only — sign in / set mobile token`, savedRemotely ? 'success' : 'warning');
+      return { status: savedRemotely ? 'saved_to_production' : 'saved_locally_only', savedRemotely, name: savedName };
     }
 
     // ---- Manual View Content ----
