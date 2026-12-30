@@ -1744,6 +1744,7 @@
           { keys: ['infosys', 'ust', 'ust global'], lat: 8.5326, lng: 76.8820, nearbyAreas: ['kulathoor', 'infosys', 'ust', 'kazhakkoottam', 'poundukadavu'] },
           { keys: ['medical college', 'tvm mc'], lat: 8.5236, lng: 76.9284, nearbyAreas: ['medical college', 'pattom', 'ulloor', 'kumarapuram', 'kunnukuzhi'] },
           { keys: ['thampanoor', 'central station', 'east fort', 'ksrtc'], lat: 8.4875, lng: 76.9525, nearbyAreas: ['thampanoor', 'palayam', 'pulimoodu', 'poojappura', 'ss kovil', 'bakery junction'] },
+          { keys: ['kazhakkoottam railway station', 'kazhakkootam railway station', 'kazhakootam railway station', 'kazhakoottam railway station', 'kazhakkoottam station', 'kazhakkootam station', 'kzk railway'], lat: 8.5678, lng: 76.8732, nearbyAreas: ['kazhakkoottam', 'kazhakootam', 'kazhakoottam', 'kazhakkootam', 'technopark', 'kariyavattom'] },
           { keys: ['infopark', 'kakkanad'], lat: 10.0104, lng: 76.3619, nearbyAreas: ['kakkanad', 'infopark', 'kusumagiri', 'edappally'] },
           { keys: ['kaloor', 'kaloor metro'], lat: 9.9950, lng: 76.2916, nearbyAreas: ['kaloor', 'palarivattom', 'edappally', 'kathrikadavu'] },
         ];
@@ -1771,18 +1772,27 @@
             const prices = [h.price, ...(h.roomTypes || []).map((r) => r.pricePerMonth)].filter((x) => typeof x === 'number' && x > 0);
             if (!prices.some((p) => p <= args.maxPrice)) continue;
           }
-          if (typeof refLat === 'number' && typeof refLng === 'number' && h.latitude && h.longitude) {
-            const dist = haversineKm(refLat, refLng, h.latitude, h.longitude);
+          const hLat = (typeof h.latitude === 'number' && h.latitude !== 0) ? h.latitude : (typeof h.area?.lat === 'number' ? h.area.lat : null);
+          const hLng = (typeof h.longitude === 'number' && h.longitude !== 0) ? h.longitude : (typeof h.area?.lng === 'number' ? h.area.lng : null);
+          const coordSource = (typeof h.latitude === 'number' && h.latitude !== 0 && typeof h.longitude === 'number' && h.longitude !== 0) ? 'gps' : 'area_gps';
+          if (typeof refLat === 'number' && typeof refLng === 'number' && hLat != null && hLng != null) {
+            const dist = haversineKm(refLat, refLng, hLat, hLng);
             if (dist <= radiusKm) {
-              matches.push({ id: h.id, name: h.name, type: h.hostelType, gender: h.genderType, price: h.price, location: h.location, distanceKm: Number(dist.toFixed(2)), source: 'gps' });
+              matches.push({ id: h.id, name: h.name, type: h.hostelType, gender: h.genderType, price: h.price, location: h.location, distanceKm: Number(dist.toFixed(2)), source: coordSource });
               continue;
             }
           }
-          if (nearbyTerms.length > 0 && !(h.latitude && h.longitude)) {
-            const text = `${h.location || ''} ${h.landmark || ''} ${h.area?.name || ''}`.toLowerCase();
-            if (nearbyTerms.some((t) => text.includes(t))) {
-              matches.push({ id: h.id, name: h.name, type: h.hostelType, gender: h.genderType, price: h.price, location: h.location, distanceKm: null, source: 'nearby_area_no_gps' });
-            }
+          const text = [
+            h.location,
+            h.landmark,
+            h.address,
+            h.area?.name,
+            ...(Array.isArray(h.area?.aliases) ? h.area.aliases : []),
+            h.district?.name,
+            ...(Array.isArray(h.district?.aliases) ? h.district.aliases : []),
+          ].filter(Boolean).join(' ').toLowerCase();
+          if ((qPlace && text.includes(qPlace)) || (nearbyTerms.length > 0 && nearbyTerms.some((t) => text.includes(t)))) {
+            matches.push({ id: h.id, name: h.name, type: h.hostelType, gender: h.genderType, price: h.price, location: h.location, distanceKm: null, source: 'area_alias' });
           }
         }
         matches.sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
