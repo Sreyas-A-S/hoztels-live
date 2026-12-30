@@ -482,13 +482,21 @@
       <div class="p-5 space-y-4">
         <label class="block text-xs font-medium text-slate-700">
           Gemini API Key
-          <input
-            id="gemini-api-key-input"
-            type="password"
-            placeholder="AIza..."
-            autocomplete="off"
-            class="mt-1.5 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-400"
-          />
+          <div class="relative mt-1.5">
+            <input
+              id="gemini-api-key-input"
+              type="password"
+              placeholder="AIza..."
+              autocomplete="off"
+              class="w-full pr-10 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-400"
+            />
+            <button
+              type="button"
+              onclick="toggleSecretInput('gemini-api-key-input', this)"
+              aria-label="Toggle API key visibility"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-500 hover:text-slate-800"
+            >Show</button>
+          </div>
         </label>
 
         <label class="block text-xs font-medium text-slate-700">
@@ -529,13 +537,21 @@
 
           <label class="block text-xs font-medium text-slate-700">
             Mobile Voice Token (MOBILE_VOICE_TOKEN)
-            <input
-              id="hoztels-mobile-token-input"
-              type="password"
-              placeholder="Leave blank if using web login"
-              autocomplete="off"
-              class="mt-1.5 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-400"
-            />
+            <div class="relative mt-1.5">
+              <input
+                id="hoztels-mobile-token-input"
+                type="password"
+                placeholder="Leave blank if using web login"
+                autocomplete="off"
+                class="w-full pr-10 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-400"
+              />
+              <button
+                type="button"
+                onclick="toggleSecretInput('hoztels-mobile-token-input', this)"
+                aria-label="Toggle mobile token visibility"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-500 hover:text-slate-800"
+              >Show</button>
+            </div>
           </label>
         </div>
 
@@ -1004,6 +1020,14 @@
       return String(raw || '').split(/[\s,]+/).map((k) => k.trim()).filter(Boolean);
     }
     let currentKeyIdx = 0;
+
+    function toggleSecretInput(id, btn) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const show = el.type === 'password';
+      el.type = show ? 'text' : 'password';
+      if (btn) btn.textContent = show ? 'Hide' : 'Show';
+    }
 
     function getApiBase() {
       // Use saved Production Server URL whenever running on GitHub Pages or Capacitor localhost
